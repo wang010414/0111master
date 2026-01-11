@@ -1,0 +1,142 @@
+#ifndef SRC_GPTP_GPTP5G_H_
+#define SRC_GPTP_GPTP5G_H_
+
+#include <set>
+#include <unordered_map>
+
+#include "inet/common/INETDefs.h"
+#include "inet/common/ModuleRefByPar.h"
+#include "inet/common/clock/ClockUserModuleBase.h"
+#include "inet/common/packet/Packet.h"
+#include "inet/networklayer/contract/IInterfaceTable.h"
+#include "inet/linklayer/ieee8021as/GptpPacket_m.h"
+#include "inet/transportlayer/contract/udp/UdpSocket.h"
+#include "inet/networklayer/common/L3AddressResolver.h"
+#include "inet/networklayer/common/L3AddressTag_m.h"
+
+#include "src/TranslatorType_m.h"
+#include "src/common/binder/BinderTSN5G.h"
+
+using namespace inet;
+
+class BinderTSN5G;
+
+class Gptp5g : public ClockUserModuleBase, public cListener
+{
+  protected:
+    // OMNeT/INET refs
+    ModuleRefByPar<IInterfaceTable> interfaceTable;
+    BinderTSN5G *binder_ = nullptr;
+
+    // params / ids
+    TranslatorType translatorType = DS_TT;
+    std::set<int> domainNumbers;
+
+    int destPort = 9000;
+    int localPort = 9000;
+
+    int fiveGPortId = -1;
+    int slavePortId = -1;           // TSN-side ingress port for time
+    std::set<int> masterPortIds;    // ports for forwarding out
+    std::set<int> TSNPortIds;       // all ethernet ports except fiveGPortId (your old name)
+
+    uint64_t clockIdentity = 0;
+    uint16_t sequenceId = 0;
+
+    // gPTP state used by your code
+    clocktime_t correctionField = CLOCKTIME_ZERO;
+    clocktime_t receivedTimeSync = CLOCKTIME_ZERO;
+
+    double gmRateRatio = 1.0;
+    double receivedRateRatio = 1.0;
+
+    // timers / periods
+    clocktime_t pdelayInterval = 1s;
+    clocktime_t pDelayReqProcessingTime = 8us;
+
+    // self messages
+    ClockEvent *selfMsgBindSocket = nullptr;
+    ClockEvent *selfMsgSync = nullptr;      // you cancel it in dtor, so must exist
+    ClockEvent *requestMsg = nullptr;       // you cancel it in dtor, so must exist
+    ClockEvent *selfMsgDelayReq = nullptr;
+
+    UdpSocket socket;
+
+    // ---- Pdelay measurement state (as in your cpp) ----
+    bool rcvdPdelayResp = false;
+    uint16_t lastSentPdelayReqSequenceId = 0;
+
+    clocktime_t peerDelay = CLOCKTIME_ZERO;
+    clocktime_t peerRequestReceiptTimestamp = CLOCKTIME_ZERO;  // t2
+    clocktime_t peerResponseOriginTimestamp = CLOCKTIME_ZERO;  // t3
+    clocktime_t pdelayRespEventIngressTimestamp = CLOCKTIME_ZERO; // t4
+    clocktime_t pdelayReqEventEgressTimestamp = CLOCKTIME_ZERO;   // t1
+
+    clocktime_t oldPeerResponseOriginTimestamp = -1;
+    clocktime_t oldPdelayRespEventIngressTimestamp = -1;
+
+    // ---- your debug timestamps ----
+    clocktime_t reqMsgIngressTimestamp = CLOCKTIME_ZERO;
+    clocktime_t reqMsgEgressTimestamp  = CLOCKTIME_ZERO;
+
+    clocktime_t respMsgIngressTimestamp = CLOCKTIME_ZERO;
+    clocktime_t respMsgEgressTimestamp  = CLOCKTIME_ZERO;
+
+    clocktime_t syncMsgIngressTimestamp = CLOCKTIME_ZERO;
+    clocktime_t syncMsgEgressTimestamp  = CLOCKTIME_ZERO;
+
+    // ---- transparent-clock bookkeeping you introduced ----
+    // key = (domain<<16) | seq
+    std::unordered_map<uint32_t, clocktime_t> syncIngressTsByKey;
+    std::unordered_map<uint32_t, clocktime_t> syncEgressTsByKey;
+
+    static inline uint32_t makeKey(int domain, int seq)
+    {
+        return (uint32_t)(((uint32_t)(domain & 0xFFFF) << 16) | (uint32_t)(seq & 0xFFFF));
+    }
+
+    // statistics signals (your cpp defines all 4)
+    static simsignal_t localTimeSignal;
+    static simsignal_t timeDifferenceSignal;
+    static simsignal_t rateRatioSignal;
+    static simsignal_t peerDelaySignal;
+
+  public:
+    static const MacAddress GPTP_MULTICAST_ADDRESS;
+    virtual ~Gptp5g();
+
+  protected:
+    virtual int numInitStages() const override { return NUM_INIT_STAGES; }
+    virtual void initialize(int stage) override;
+    virtual void handleMessage(cMessage *msg) override;
+
+    virtual void receiveSignal(cComponent *source, simsignal_t signal, cObject *obj, cObject *details) override;
+
+    // self
+    void handleSelfMessage(cMessage *msg);
+
+    // send primitives
+    void sendPacketToNIC(Packet *packet, int portId);
+    void sendPacketFromDSTT(Packet *packet, int portId);
+    void sendPacketFromNSTT(Packet *packet, int portId, int domainNumber);
+
+    // pdelay primitives
+    void sendPdelayReq();
+    void sendPdelayResp(GptpReqAnswerEvent *req);
+    void sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp);
+
+    // forward
+    void forwardSync(Packet *packet, const GptpSync *gptp);
+    void forwardFollowUp(Packet *packet, const GptpFollowUp *gptp);
+    void forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp);
+    void forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp);
+    void forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp);
+
+    // signal-side timestamping
+    const GptpBase *extractGptpHeader(Packet *packet);
+    void handleDelayOrSendFollowUp(const GptpBase *gptp, cComponent *source);
+};
+
+#endif /* SRC_GPTP_GPTP5G_H_ */
+
+

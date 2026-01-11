@@ -1,0 +1,144 @@
+[General]
+network = UseCase
+sim-time-limit = 200s
+
+# ============================================================
+# Ethernet
+# ============================================================
+*.**.ethRate = 1Gbps
+**.ethg[*].channel.delay = uniform(50ns, 300ns)
+
+# gPTP里用到的处理时间抖动（即使禁用gptp也不影响）
+**.gptp.pDelayReqProcessingTime = uniform(50ns, 300ns)
+
+# ============================================================
+# Mobility 约束区域
+# ============================================================
+**.constraintAreaMinX = 0m
+**.constraintAreaMinY = 0m
+**.constraintAreaMinZ = 0m
+**.constraintAreaMaxX = 2000m
+**.constraintAreaMaxY = 2000m
+**.constraintAreaMaxZ = 0m
+
+# ============================================================
+# 5G / Simu5G 基本参数（你原样）
+# ============================================================
+**.amcType = "NRAmc"
+**.targetBler = 0.001
+**.blerShift = 1
+**.numerologyIndex = 1
+**.useTdd = true
+**.numBands = 200
+
+# ============================================================
+# UE attach / addressing（你原样）
+# ============================================================
+*.ue.macCellId = 0
+*.ue.masterId = 0
+*.ue.nrMacCellId = 1
+*.ue.nrMasterId = 1
+*.ue.intHostAddress = "Sensor Actuator DSTT"
+
+*.ue2.macCellId = 0
+*.ue2.masterId = 0
+*.ue2.nrMacCellId = 1
+*.ue2.nrMasterId = 1
+*.ue2.intHostAddress = "Actuator2 DSTT2"
+
+# translator default
+*.NSTT.**.translatorType = "NS_TT"
+
+# ============================================================
+# Visualizer（你原样）
+# ============================================================
+*.visualizer.typename = "IntegratedMultiCanvasVisualizer"
+*.visualizer.numInfoVisualizers = 1
+*.visualizer.infoVisualizer[0].modules = "**.clock"
+*.visualizer.infoVisualizer[0].placementHint = "bottom"
+
+*.PLC.clock.displayStringTextFormat = "diff: %d"
+*.Actuator.clock.displayStringTextFormat = "diff: %d"
+*.Sensor.clock.displayStringTextFormat = "diff: %d"
+*.switch*.clock.displayStringTextFormat = "diff: %d"
+
+# ============================================================
+# Base: timeSynchronization（保留 clock 存在！）
+# ============================================================
+[timeSynchronization]
+# 给所有节点一个可用的 clock（别留空）
+**.clock.typename = "SettableClock"
+**.clock.oscillator.typename = "ConstantDriftOscillator"
+
+# TT里的 gptp 默认（但我们在NoSync里会关掉）
+*.*TT.gptp.typename = "Gptp5g"
+
+# UE 不使用以太网端口跑 gPTP（你原样）
+*.ue*.gptp.fiveGPort = ""
+
+# 默认 SINR-aware 控制器打开（你原样）
+*.ue.mobilityController.typename = "SinrAwareMobilityController"
+*.ue2.mobilityController.typename = "SinrAwareMobilityController"
+*.ue.mobilityController.ueSpeed.record = true
+*.ue2.mobilityController.ueSpeed.record = true
+
+# ============================================================
+# UE-UE：NoSync 版本 —— clocks存在，但彻底禁用gPTP同步
+# ============================================================
+[UE-UE-NoSync31]
+network = UseCase
+extends = timeSynchronization
+
+# ✅ 关键：别关 hasTimeSynchronization（否则很多节点clock/gptp子模块可能不生成 -> nullptr）
+**.hasTimeSynchronization = true
+
+# ✅ 关键：把 gPTP 整体禁用（不再发Sync/Pdelay，不再setClockTime）
+**.gptp.typename = ""
+
+# 如果你工程里还有“同步器/translator”之类模块，也建议一起关（有就生效，没有不影响）
+**.clockSynchronizer.typename = ""
+**.timeSynchronizer.typename = ""
+
+# 时钟漂移保持（你原样范围）
+*.switchTSN.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(1000ppm, 50000ppm)
+
+# 关键：本场景禁用 SinrAwareMobilityController，避免覆盖轨迹
+*.ue*.mobilityController.typename = ""
+*.ue2*.mobilityController.typename = ""
+
+# UE 线性移动（你原样）
+*.ue*.mobility.typename = "LinearMobility"
+*.ue*.mobility.initialX = 730m
+*.ue*.mobility.initialY = 520m
+*.ue*.mobility.initialZ = 0m
+*.ue*.mobility.speed = 2mps
+*.ue*.mobility.initialMovementHeading = 180deg
+*.ue*.mobility.updateInterval = 1s
+*.ue*.mobility.displayStringTextFormat = "pos=%p"
+
+*.ue2*.mobility.typename = "LinearMobility"
+*.ue2*.mobility.initialX = 730m
+*.ue2*.mobility.initialY = 480m
+*.ue2*.mobility.initialZ = 0m
+*.ue2*.mobility.speed = 2mps
+*.ue2*.mobility.initialMovementHeading = 180deg
+*.ue2*.mobility.updateInterval = 1s
+*.ue2*.mobility.displayStringTextFormat = "pos=%p"
+
+# Apps / stats（你原样）
+*.PLC.numApps = 1
+*.PLC.app[0].typename = "UdpSink"
+*.PLC.app[0].localPort = 4000
+
+**.app[*].sentPk:count.record = true
+**.app[*].rcvdPk:count.record = true
+**.app[*].endToEndDelay:mean.record = true
+**.app[*].endToEndDelay:vector.record = true
+
+*.DSTT.**.forwarding = true
+*.DSTT2.**.forwarding = true
+*.NSTT.**.forwarding = true
+*.upf.**.forwarding = true
+
+

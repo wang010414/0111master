@@ -1,0 +1,187 @@
+[General]
+network = UseCase
+sim-time-limit = 200s
+
+# ============================================================
+# 有线速率 + 链路传播时延抖动
+# ============================================================
+*.**.ethRate = 1Gbps
+**.ethg[*].channel.delay = uniform(50ns, 300ns)
+
+# ============================================================
+# 处理抖动：pDelayReqProcessingTime（全 gptp 生效）
+# ============================================================
+**.gptp.pDelayReqProcessingTime = uniform(50ns, 300ns)
+
+# ============================================================
+# Mobility 约束区域
+# ============================================================
+**.constraintAreaMinX = 0m
+**.constraintAreaMinY = 0m
+**.constraintAreaMinZ = 0m
+**.constraintAreaMaxX = 2000m
+**.constraintAreaMaxY = 2000m
+**.constraintAreaMaxZ = 0m
+
+# ============================================================
+# 5G / Simu5G 基本参数（原样）
+# ============================================================
+**.amcType = "NRAmc"
+**.targetBler = 0.001
+**.blerShift = 1
+**.numerologyIndex = 1
+**.useTdd = true
+**.numBands = 200
+
+# ============================================================
+# UE attach / addressing（原样）
+# ============================================================
+*.ue.macCellId = 0
+*.ue.masterId = 0
+*.ue.nrMacCellId = 1
+*.ue.nrMasterId = 1
+*.ue.intHostAddress = "Sensor Actuator DSTT"
+
+*.ue2.macCellId = 0
+*.ue2.masterId = 0
+*.ue2.nrMacCellId = 1
+*.ue2.nrMasterId = 1
+*.ue2.intHostAddress = "Actuator2 DSTT2"
+
+# translator default
+*.NSTT.**.translatorType = "NS_TT"
+
+# ============================================================
+# gPTP 周期参数
+# ============================================================
+**.gptp.pdelayInterval = 1s
+**.gptp.syncInterval   = 1s
+
+# 统计记录
+**.gptp.peerDelay.result-recording-modes = vector
+**.gptp.rateRatio.result-recording-modes = vector
+**.gptp.timeDifference.result-recording-modes = vector
+
+# ============================================================
+# Visualizer
+# ============================================================
+*.visualizer.typename = "IntegratedMultiCanvasVisualizer"
+*.visualizer.numInfoVisualizers = 1
+*.visualizer.infoVisualizer[0].modules = "**.clock"
+*.visualizer.infoVisualizer[0].placementHint = "bottom"
+
+*.PLC.clock.displayStringTextFormat = "diff: %d"
+*.Actuator.clock.displayStringTextFormat = "diff: %d"
+*.Sensor.clock.displayStringTextFormat = "diff: %d"
+*.switch*.clock.displayStringTextFormat = "diff: %d"
+
+# ============================================================
+# UE-UE 同步场景
+# ============================================================
+[UE-UE-Synchronization31]
+network = UseCase
+
+# 开启时间同步（你的框架用这个开关）
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+
+# 时钟模型
+**.clock.oscillator.typename = "ConstantDriftOscillator"
+*.switchTSN.clock.typename = "IdealClock"
+*.switchTSN.clock.oscillator.driftRate = 0ppm
+**.oscillator.driftRate = uniform(1000ppm, 50000ppm)
+
+# Sensor 用 SettableClock（让你能看到 gptp setClockTime 的效果）
+*.Sensor.clock.typename = "SettableClock"
+
+# ============================================================
+# ✅ 关键修复：TT 的 gptp 子模块 typename 不能空
+# ============================================================
+*.DSTT.gptp.typename  = "Gptp5g"
+*.DSTT2.gptp.typename = "Gptp5g"
+*.NSTT.gptp.typename  = "Gptp5g"
+
+# UE 不使用以太网端口跑 gPTP（原样）
+*.ue*.gptp.fiveGPort = ""
+*.ue2*.gptp.fiveGPort = ""
+
+# 禁用 SinrAwareMobilityController（你要求的）
+*.ue*.mobilityController.typename = ""
+*.ue2*.mobilityController.typename = ""
+
+# UE 线性移动
+*.ue*.mobility.typename = "LinearMobility"
+*.ue*.mobility.initialX = 730m
+*.ue*.mobility.initialY = 520m
+*.ue*.mobility.initialZ = 0m
+*.ue*.mobility.speed = 2mps
+*.ue*.mobility.initialMovementHeading = 180deg
+*.ue*.mobility.updateInterval = 1s
+
+*.ue2*.mobility.typename = "LinearMobility"
+*.ue2*.mobility.initialX = 730m
+*.ue2*.mobility.initialY = 480m
+*.ue2*.mobility.initialZ = 0m
+*.ue2*.mobility.speed = 2mps
+*.ue2*.mobility.initialMovementHeading = 180deg
+*.ue2*.mobility.updateInterval = 1s
+
+# ============================================================
+# SwitchTSN：MASTER_NODE（必须有 masterPorts）
+# ============================================================
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0", "eth1", "eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+# ============================================================
+# SwitchTSN2：BRIDGE_NODE（必须 slavePort + masterPorts 都有）
+# ============================================================
+*.switchTSN2.gptp.gptpNodeType = "BRIDGE_NODE"
+*.switchTSN2.gptp.slavePort = "eth0"
+*.switchTSN2.gptp.masterPorts = ["eth1"]
+
+# ============================================================
+# ✅ 你这次报错的罪魁祸首：switch5GC.gptp
+# 直接设成 SLAVE_NODE（不需要 masterPorts）
+# ============================================================
+*.switch5GC.gptp.gptpNodeType = "SLAVE_NODE"
+*.switch5GC.gptp.slavePort = "eth0"
+*.switch5GC.gptp.masterPorts = []
+
+# ============================================================
+# TT 端口（按你给的）
+# ============================================================
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+*.DSTT.gptp.fiveGPort = "eth0"
+
+*.DSTT2.gptp.slavePort = "eth0"
+*.DSTT2.gptp.masterPorts = ["eth1"]
+*.DSTT2.gptp.TSNPort = "eth1"
+*.DSTT2.gptp.slaveDomains = [0]
+*.DSTT2.gptp.fiveGPort = "eth0"
+
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.TSNPort = "eth1"
+
+# ============================================================
+# Apps / forwarding
+# ============================================================
+*.PLC.numApps = 1
+*.PLC.app[0].typename = "UdpSink"
+*.PLC.app[0].localPort = 4000
+
+**.app[*].sentPk:count.record = true
+**.app[*].rcvdPk:count.record = true
+**.app[*].endToEndDelay:mean.record = true
+**.app[*].endToEndDelay:vector.record = true
+
+*.DSTT.**.forwarding = true
+*.DSTT2.**.forwarding = true
+*.NSTT.**.forwarding = true
+*.upf.**.forwarding = true
+

@@ -1,0 +1,14 @@
+16:52:48 **** Incremental Build of configuration release for project TSN5G-TimeSynchronization-inet ****
+make MODE=release -j2 all 
+make[1]: 进入目录“/home/cheng/桌面/0108master/TSN5G-TimeSynchronization-inet/src”
+*** CCACHE not detected - using precompiled headers
+*** COMPILING with:
+g++ -c  -O3 -DNDEBUG=1 -ffp-contract=off   -MMD -MP -MF .d  -fPIC  -fno-omit-frame-pointer -DHAVE_SWAPCONTEXT -DWITH_QTENV -DWITH_NETBUILDER -DWITH_OSG -fopenmp -Wno-overloaded-virtual -include inet/common/precompiled_release.h -DOMNETPPLIBS_IMPORT -DINET_EXPORT -I. -I/home/cheng/downloads1/omnetpp-6.0.2/include
+*** LINKING with:
+g++ -shared -fPIC -o ../out/gcc-release/src/libINET.so -Wl,--no-as-needed -Wl,--whole-archive  -Wl,--no-whole-archive -loppenvir -loppsim -ldl -lstdc++    -Wl,-rpath,/home/cheng/downloads1/omnetpp-6.0.2/lib -Wl,-rpath,/home/cheng/downloads1/omnetpp-6.0.2/tools/linux.x86_64/lib -Wl,-rpath,.  -Wl,--export-dynamic -L/home/cheng/downloads1/omnetpp-6.0.2/lib -fopenmp
+Building...
+make[1]: 对“all-pch”无需做任何事。
+make[1]: 离开目录“/home/cheng/桌面/0108master/TSN5G-TimeSynchronization-inet/src”
+
+16:52:54 Build Finished. 0 errors, 0 warnings. (took 6s.292ms)
+

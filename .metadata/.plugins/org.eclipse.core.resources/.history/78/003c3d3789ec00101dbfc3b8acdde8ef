@@ -1,0 +1,188 @@
+[General]
+network = UseCase
+sim-time-limit = 200s
+
+**.eth*.bitrate = 10Gbps
+
+# -----------------------------
+# 5G NR PHY/MAC (Simu5G)
+# -----------------------------
+**.amcType = "NRAmc"
+**.targetBler = 0.001
+**.blerShift = 5
+**.numerologyIndex = 1
+**.useTdd = true
+**.numBands = 200
+
+# -----------------------------
+# UE attach / addressing
+# -----------------------------
+*.ue.macCellId = 0
+*.ue.masterId = 0
+*.ue.nrMacCellId = 1
+*.ue.nrMasterId = 1
+*.ue.intHostAddress = "Sensor Actuator DSTT"
+
+*.ue2.macCellId = 0
+*.ue2.masterId = 0
+*.ue2.nrMacCellId = 1
+*.ue2.nrMasterId = 1
+*.ue2.intHostAddress = "Actuator2 DSTT2"
+
+# translator default
+*.NSTT.**.translatorType = "NS_TT"
+
+# clocks (保留你原样)
+*.upf.clock.typename = ""
+*.*TT.clock.typename = "IdealClock"
+*.DSTT2.clock.typename = "IdealClock"
+**.clock.oscillator.typename = "ConstantDriftOscillator"
+
+# gPTP app type (保留你原样)
+*.*TT.gptp.typename = "Gptp5g"
+*.*TT.gptp.fiveGPort = "eth0"
+
+# ============================================================
+# Mobility: 只加移动模型 + 调整坐标，其他不动
+# ============================================================
+
+# 1) 默认所有节点固定（否则你网络里很多模块也会被“空 mobility”影响）
+**.mobility.typename = "StationaryMobility"
+
+# 2) 给 gNB 一个固定坐标（室内工厂）
+#    选在 (600,300)
+*.gNB.mobility.initialX = 600m
+*.gNB.mobility.initialY = 300m
+*.gNB.mobility.initialZ = 0m
+
+# 3) UE 线性移动：初始距 gNB 200m，速度 2m/s，200s 最多走 400m
+#    如果朝“远离 gNB”的方向走，最终距离 = 200 + 400 = 600m（不会超过）
+*.ue.mobility.typename = "LinearMobility"
+*.ue.mobility.initialX = 400m
+*.ue.mobility.initialY = 300m
+*.ue.mobility.initialZ = 0m
+*.ue.mobility.speed = 2mps
+*.ue.mobility.initialMovementHeading = 180deg   # 向西走：x 从 400 -> 0
+*.ue.mobility.updateInterval = 0.1s
+
+# 4) UE2 同样保证 200s 内不超过 600m
+#    初始距 gNB 200m，向北走 400m，最终距离 600m
+*.ue2.mobility.typename = "LinearMobility"
+*.ue2.mobility.initialX = 600m
+*.ue2.mobility.initialY = 500m
+*.ue2.mobility.initialZ = 0m
+*.ue2.mobility.speed = 2mps
+*.ue2.mobility.initialMovementHeading = 90deg   # 向北走：y 从 500 -> 900
+*.ue2.mobility.updateInterval = 0.1s
+
+
+# ============================================================
+# DL-Synchronization（原样）
+# ============================================================
+[DL-Synchronization]
+*.switchTSN2.hasTimeSynchronization = false
+*.DSTT2.hasTimeSynchronization = false
+*.Actuator2.hasTimeSynchronization = false
+**.hasTimeSynchronization = true
+**.referenceClock = "switch5GC.clock"
+*.switch5GC.clock.oscillator.driftRate = 10ppm
+
+**.oscillator.driftRate = uniform(10ppm,100ppm)
+
+*.switch5GC.gptp.gptpNodeType = "MASTER_NODE"
+*.switch5GC.gptp.masterPorts = ["eth0","eth1"]
+*.switch5GC.gptp.slavePort = ""
+
+*.switch*.gptp.masterPorts = ["eth1","eth2"]
+*.switch*.gptp.slavePort = "eth0"
+
+*.NSTT.gptp.slavePort = "eth1"
+*.NSTT.gptp.masterPorts = ["eth0"]
+*.NSTT.gptp.TSNPort = "eth1"
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.masterDomains = [0]
+
+*.DSTT.gptp.slavePort = "eth0"
+*.DSTT.gptp.masterPorts = ["eth1"]
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.fiveGPort = "eth0"
+*.DSTT.gptp.slaveDomains = [0]
+
+*.switch5GC.clock.displayStringTextFormat = "time: %T"
+*.switchTSN.clock.displayStringTextFormat = "diff: %d"
+
+
+# ============================================================
+# UL-Synchronization（原样）
+# ============================================================
+[UL-Synchronization]
+*.switchTSN2.hasTimeSynchronization = false
+*.DSTT2.hasTimeSynchronization = false
+*.Actuator2.hasTimeSynchronization = false
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+*.switchTSN.clock.oscillator.driftRate = 10ppm
+
+**.oscillator.driftRate = uniform(10ppm, 100ppm)
+
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0","eth1","eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+*.switch*.gptp.masterPorts = ["eth0"]
+*.switch*.gptp.slavePort = "eth1"
+
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.slaveDomains = [0]
+
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+
+*.switch5GC.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN.clock.displayStringTextFormat = "time: %T"
+
+
+# ============================================================
+# UE-UE-Synchronization（原样 + 仅保留你写的东西）
+# ============================================================
+[UE-UE-Synchronization]
+*.DSTT2.clock.typename = "IdealClock"
+*.switch5GC.hasTimeSynchronization = false
+*.PLC.hasTimeSynchronization = false
+**.hasTimeSynchronization = true
+network = UseCase
+
+**.referenceClock = "switchTSN.clock"
+*.switchTSN.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(10ppm, 100ppm)
+
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0","eth1","eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+*.switchTSN2.gptp.masterPorts = ["eth1"]
+*.switchTSN2.gptp.slavePort = "eth0"
+
+*.NSTT.gptp.TSNPort = "eth1"
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.masterPorts = ["eth0"]
+*.NSTT.gptp.slavePort = "eth0"
+
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.fiveGPort = "eth0"
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+
+*.DSTT2.gptp.TSNPort = "eth1"
+*.DSTT2.gptp.fiveGPort = "eth0"
+*.DSTT2.gptp.masterPorts = ["eth1"]
+*.DSTT2.gptp.slavePort = "eth0"
+*.DSTT2.gptp.slaveDomains = [0]
+
+*.switch5GC.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN2.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN.clock.displayStringTextFormat = "time: %T"
+

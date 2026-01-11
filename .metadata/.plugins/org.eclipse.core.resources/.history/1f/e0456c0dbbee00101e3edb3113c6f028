@@ -1,0 +1,115 @@
+#ifndef SRC_GPTP_GPTP5G_H_
+#define SRC_GPTP_GPTP5G_H_
+
+#include <set>
+
+#include "inet/common/INETDefs.h"
+#include "inet/common/ModuleRefByPar.h"
+#include "inet/common/clock/ClockUserModuleBase.h"   // ✅ 你工程里肯定有
+#include "inet/common/packet/Packet.h"
+#include "inet/networklayer/contract/IInterfaceTable.h"
+#include "inet/networklayer/common/L3AddressResolver.h"
+#include "inet/networklayer/common/L3AddressTag_m.h"
+#include "inet/transportlayer/contract/udp/UdpSocket.h"
+
+#include "inet/linklayer/ieee8021as/GptpPacket_m.h"
+#include "inet/linklayer/common/InterfaceTag_m.h"
+#include "inet/linklayer/common/MacAddress.h"
+#include "inet/linklayer/common/MacAddressTag_m.h"
+#include "inet/common/Protocol.h"
+#include "inet/common/ProtocolTag_m.h"
+
+#include "TranslatorType_m.h"
+#include "common/binder/BinderTSN5G.h"   // ✅ 按你给的路径
+
+using namespace inet;
+using namespace omnetpp;
+
+// ✅ 不要 include ClockEvent.h，直接前向声明，兼容所有 INET 版本
+namespace inet { class ClockEvent; }
+
+class Gptp5g : public ClockUserModuleBase, public cListener
+{
+  protected:
+    ModuleRefByPar<IInterfaceTable> interfaceTable;
+    BinderTSN5G *binder_ = nullptr;
+
+    TranslatorType translatorType = DS_TT;
+    std::set<int> domainNumbers;
+
+    int destPort = 9000;
+    int localPort = 9000;
+
+    int fiveGPortId = -1;
+    int slavePortId = -1;
+    std::set<int> masterPortIds;
+    std::set<int> TSNPortIds;
+
+    uint64_t clockIdentity = 0;
+    uint16_t sequenceId = 0;
+
+    clocktime_t correctionField = CLOCKTIME_ZERO;
+
+    double gmRateRatio = 1.0;
+
+    // ✅ 时间参数只从 NED/ini 读，不在 C++ 写 1s/8us
+    clocktime_t syncInterval = CLOCKTIME_ZERO;
+    clocktime_t pdelayInterval = CLOCKTIME_ZERO;
+    clocktime_t pDelayReqProcessingTime = CLOCKTIME_ZERO;
+
+    ClockEvent *selfMsgBindSocket = nullptr;
+    ClockEvent *selfMsgDelayReq = nullptr;
+
+    UdpSocket socket;
+
+    bool rcvdPdelayResp = false;
+    uint16_t lastSentPdelayReqSequenceId = 0;
+
+    clocktime_t peerDelay = CLOCKTIME_ZERO;
+    clocktime_t peerRequestReceiptTimestamp = CLOCKTIME_ZERO;
+    clocktime_t peerResponseOriginTimestamp = CLOCKTIME_ZERO;
+    clocktime_t pdelayRespEventIngressTimestamp = CLOCKTIME_ZERO;
+    clocktime_t pdelayReqEventEgressTimestamp = CLOCKTIME_ZERO;
+
+    clocktime_t oldPeerResponseOriginTimestamp = -1;
+    clocktime_t oldPdelayRespEventIngressTimestamp = -1;
+
+    static simsignal_t localTimeSignal;
+    static simsignal_t timeDifferenceSignal;
+    static simsignal_t rateRatioSignal;
+    static simsignal_t peerDelaySignal;
+
+  public:
+    static const MacAddress GPTP_MULTICAST_ADDRESS;
+    virtual ~Gptp5g();
+
+  protected:
+    virtual int numInitStages() const override { return NUM_INIT_STAGES; }
+    virtual void initialize(int stage) override;
+    virtual void handleMessage(cMessage *msg) override;
+
+    virtual void receiveSignal(cComponent *source, simsignal_t signal, cObject *obj, cObject *details) override;
+
+    void handleSelfMessage(cMessage *msg);
+
+    void sendPacketToNIC(Packet *packet, int portId);
+    void sendPacketFromDSTT(Packet *packet, int portId);
+    void sendPacketFromNSTT(Packet *packet, int domainNumber);
+
+    void sendPdelayReq();
+    void sendPdelayResp(GptpReqAnswerEvent *req);
+    void sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp);
+
+    void forwardSync(Packet *packet, const GptpSync *gptp);
+    void forwardFollowUp(Packet *packet, const GptpFollowUp *gptp);
+    void forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp);
+    void forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp);
+    void forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp);
+
+    const GptpBase *extractGptpHeader(Packet *packet);
+    void handleDelayOrSendFollowUp(const GptpBase *gptp, cComponent *source);
+};
+
+#endif /* SRC_GPTP_GPTP5G_H_ */
+
+

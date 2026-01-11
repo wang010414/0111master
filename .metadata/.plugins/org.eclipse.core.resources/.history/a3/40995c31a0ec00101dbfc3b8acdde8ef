@@ -1,0 +1,291 @@
+[General]
+network = UseCase
+sim-time-limit = 200s
+
+**.eth*.bitrate = 10Gbps
+
+# -----------------------------
+# 关键修复：不给活动区域会被 clamp（最常见导致“不动”）
+# -----------------------------
+**.constraintAreaMinX = 0m
+**.constraintAreaMinY = 0m
+**.constraintAreaMinZ = 0m
+**.constraintAreaMaxX = 2000m
+**.constraintAreaMaxY = 2000m
+**.constraintAreaMaxZ = 0m
+
+*.ue.macCellId = 0
+*.ue.masterId = 0
+*.ue.nrMacCellId = 1
+*.ue.nrMasterId = 1
+*.ue.intHostAddress = "Sensor Actuator DSTT"
+
+**.amcType = "NRAmc"
+**.targetBler = 0.001
+**.blerShift = 1
+**.numerologyIndex = 1
+**.useTdd = true
+**.numBands = 200
+
+*.NSTT.**.translatorType = "NS_TT"
+
+# gPTP时序参数
+*.*TT.gptp.pdelayInterval = 1s
+*.*TT.gptp.syncInterval = 0.125s
+
+# 其他参数...
+*.NSTT.gptp.swbcaWindowSize = 18
+*.NSTT.gptp.swbcaClusterSize = 4
+*.NSTT.gptp.outlierWindowSize = 22
+*.NSTT.gptp.sigmaThreshold = 3.0
+
+# 统计记录（只保留必要的）
+**.gptp.peerDelay.result-recording-modes = vector
+**.gptp.compensatedPeerDelay.result-recording-modes = vector
+**.gptp.rateRatio.result-recording-modes = vector
+
+# UE 移动控制器（默认开）
+*.ue.mobilityController.typename = "SinrAwareMobilityController"
+*.ue.mobilityController.ueSpeed.record = false
+*.ue2.mobilityController.typename = "SinrAwareMobilityController"
+*.ue2.mobilityController.ueSpeed.record = false
+
+*.visualizer.typename = "IntegratedMultiCanvasVisualizer"
+*.visualizer.numInfoVisualizers = 1
+*.visualizer.infoVisualizer[0].modules = "**.clock"
+*.visualizer.infoVisualizer[0].placementHint = "bottom"
+
+*.PLC.clock.displayStringTextFormat = "diff: %d"
+*.Actuator.clock.displayStringTextFormat = "diff: %d"
+*.Sensor.clock.displayStringTextFormat = "diff: %d"
+*.switch*.clock.displayStringTextFormat = "diff: %d"
+
+
+[timeSynchronization]
+*.upf.clock.typename = "IdealClock"
+*.*TT.clock.typename = "IdealClock"
+**.clock.oscillator.typename = "ConstantDriftOscillator"
+
+*.*TT.gptp.typename = "Gptp5g"
+# UE 不使用以太网端口跑 gPTP
+*.ue*.gptp.fiveGPort = ""
+
+# UE 移动控制器（这个 config 里也保持默认开）
+*.ue.mobilityController.typename = "SinrAwareMobilityController"
+*.ue.mobilityController.ueSpeed.record = true
+*.ue2.mobilityController.typename = "SinrAwareMobilityController"
+*.ue2.mobilityController.ueSpeed.record = true
+
+
+[DL-Synchronization]
+extends = timeSynchronization
+**.hasTimeSynchronization = true
+**.referenceClock = "switch5GC.clock"
+*.switch5GC.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(10ppm,100ppm)
+
+*.switch5GC.gptp.gptpNodeType = "MASTER_NODE"
+*.switch5GC.gptp.masterPorts = ["eth0","eth1"]
+*.switch5GC.gptp.slavePort = ""
+
+*.switch*.gptp.masterPorts = ["eth1","eth2"]
+*.switch*.gptp.slavePort = "eth0"
+
+*.NSTT.gptp.slavePort = "eth1"
+*.NSTT.gptp.masterPorts = ["eth0"]
+*.NSTT.gptp.TSNPort = "eth1"
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.masterDomains = [0]
+
+*.DSTT.gptp.slavePort = "eth0"
+*.DSTT.gptp.masterPorts = ["eth1"]
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.fiveGPort = "eth0"
+*.DSTT.gptp.slaveDomains = [0]
+
+
+[UL-Synchronization2]
+extends = timeSynchronization
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+*.switchTSN.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(10ppm, 100ppm)
+
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0","eth1","eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+*.switch*.gptp.masterPorts = ["eth0"]
+*.switch*.gptp.slavePort = "eth1"
+
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.slaveDomains = [0]
+
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+
+*.switch5GC.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN.clock.displayStringTextFormat = "time: %T"
+
+
+[UE-UE-Synchronization23]
+network = UseCase2
+extends = timeSynchronization
+
+*.DSTT2.clock.typename = "IdealClock"
+*.switch5GC.hasTimeSynchronization = false
+*.PLC.hasTimeSynchronization = false
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+*.switchTSN.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(10ppm, 100ppm)
+
+*.Sensor.clock.typename = "SettableClock"
+
+# -----------------------------
+# 关键：这个场景禁用 SinrAwareMobilityController（否则会改 UE 轨迹）
+# -----------------------------
+*.ue*.mobilityController.typename = ""
+*.ue2*.mobilityController.typename = ""
+
+# -----------------------------
+# UE 线性移动（修复你原来写错的 **.ue... / **.ue2...）
+# -----------------------------
+*.ue*.mobility.typename = "LinearMobility"
+*.ue*.mobility.initialX = 730m
+*.ue*.mobility.initialY = 520m
+*.ue*.mobility.initialZ = 0m
+*.ue*.mobility.speed = 2mps
+*.ue*.mobility.initialMovementHeading = 180deg
+*.ue*.mobility.updateInterval = 1s
+
+*.ue2*.mobility.typename = "LinearMobility"
+*.ue2*.mobility.initialX = 730m
+*.ue2*.mobility.initialY = 480m
+*.ue2*.mobility.initialZ = 0m
+*.ue2*.mobility.speed = 2mps
+*.ue2*.mobility.initialMovementHeading = 180deg
+*.ue2*.mobility.updateInterval = 1s
+
+# （可选）GUI 调试：显示坐标，确认确实在动
+*.ue*.mobility.displayStringTextFormat = "pos=%p"
+*.ue2*.mobility.displayStringTextFormat = "pos=%p"
+
+# UE2 attach
+*.ue2.macCellId = 0
+*.ue2.masterId = 0
+*.ue2.nrMacCellId = 1
+*.ue2.nrMasterId = 1
+*.ue2.intHostAddress = "Actuator2 DSTT2"
+
+# DSTT
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+*.DSTT.gptp.fiveGPort = "eth0"
+
+# DSTT2
+*.DSTT2.gptp.slavePort = "eth0"
+*.DSTT2.gptp.masterPorts = ["eth1"]
+*.DSTT2.gptp.TSNPort = "eth1"
+*.DSTT2.gptp.slaveDomains = [0]
+*.DSTT2.gptp.fiveGPort = "eth0"
+
+# NSTT
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.TSNPort = "eth1"
+
+# SwitchTSN
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0", "eth1", "eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+# SwitchTSN2
+*.switchTSN2.gptp.masterPorts = ["eth1"]
+*.switchTSN2.gptp.slavePort = "eth0"
+
+# Display
+*.switch5GC.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN2.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN.clock.displayStringTextFormat = "time: %T"
+
+# ---------------------------------------------------------------------
+# 数据流 1/2/3/4（你原样保留）
+# ---------------------------------------------------------------------
+*.Sensor.numApps = 2
+
+*.Sensor.app[0].typename = "UdpBasicApp"
+*.Sensor.app[0].destAddresses = "Actuator"
+*.Sensor.app[0].destPort = 1000
+*.Sensor.app[0].messageLength = 64B
+*.Sensor.app[0].sendInterval = 2ms
+*.Sensor.app[0].startTime = 1s
+*.Sensor.app[0].stopTime = 200s
+*.Sensor.app[0].packetName = "Motion_Control"
+
+*.Sensor.app[1].typename = "UdpBasicApp"
+*.Sensor.app[1].destAddresses = "Actuator2"
+*.Sensor.app[1].destPort = 2000
+*.Sensor.app[1].messageLength = 1400B
+*.Sensor.app[1].sendInterval = 5ms
+*.Sensor.app[1].startTime = 2s
+*.Sensor.app[1].stopTime = 200s
+*.Sensor.app[1].packetName = "Vision_Stream"
+
+*.ue.host.app[0].typename = "UdpBasicApp"
+*.ue.host.app[0].destAddresses = "ue2.host"
+*.ue.host.app[0].destPort = 3000
+*.ue.host.app[0].messageLength = uniform(100B, 1000B)
+*.ue.host.app[0].sendInterval = exponential(20ms)
+*.ue.host.app[0].startTime = 3s
+*.ue.host.app[0].stopTime = 200s
+*.ue.host.app[0].packetName = "Background_Log"
+
+*.ue.host.app[1].typename = "UdpBasicApp"
+*.ue.host.app[1].destAddresses = "PLC"
+*.ue.host.app[1].destPort = 4000
+*.ue.host.app[1].messageLength = 128B
+*.ue.host.app[1].sendInterval = uniform(100ms, 500ms)
+*.ue.host.app[1].startTime = 4s
+*.ue.host.app[1].stopTime = 200s
+*.ue.host.app[1].packetName = "Event_Alarm"
+
+*.PLC.numApps = 1
+*.PLC.app[0].typename = "UdpSink"
+*.PLC.app[0].localPort = 4000
+
+**.app[*].sentPk:count.record = true
+**.app[*].rcvdPk:count.record = true
+**.app[*].endToEndDelay:mean.record = true
+**.app[*].endToEndDelay:vector.record = true
+
+*.DSTT.**.forwarding = true
+*.DSTT2.**.forwarding = true
+*.NSTT.**.forwarding = true
+*.upf.**.forwarding = true
+
+
+[timeSynchronizationMultiClock]
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+**.clock.oscillator.typename = "ConstantDriftOscillator"
+
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0","eth1","eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+*.switch*.gptp.masterPorts = ["eth0"]
+*.switch*.gptp.slavePort = "eth1"
+
+*.NSTT.gptp.typename = "Gptp5g"
+*.NSTT.gptp.gptpNodeType = "BRIDGE_NODE"
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.dAddress = "DSTT"
+*.NSTT.gptp.fiveGPort = "eth0"
+

@@ -1,0 +1,261 @@
+[General]
+network = UseCase
+sim-time-limit = 200s
+
+# ============================================================
+# 统一有线速率：同时设置 NIC bitrate + channel datarate，避免冲突报错
+# ============================================================
+*.**.ethRate = 1Gbps
+**.ethg[*].channel.delay = uniform(50ns, 300ns)
+
+# ============================================================
+# ✅ INI 一刀流：引入链路抖动 + 处理抖动（避免“ps 级完美齐整”）
+# ============================================================
+
+# 1) 给所有 ethg 链路的 channel 加随机传播时延（每包抽样）
+**.ethg[*].channel.delay = uniform(50ns, 300ns)
+
+# 2) 给 PdelayReq 处理时间加随机（你代码里用到了 pDelayReqProcessingTime）
+*.*TT.gptp.pDelayReqProcessingTime = uniform(50ns, 300ns)
+
+# ============================================================
+# Mobility 约束区域（避免被 clamp 导致“不动”）
+# ============================================================
+**.constraintAreaMinX = 0m
+**.constraintAreaMinY = 0m
+**.constraintAreaMinZ = 0m
+**.constraintAreaMaxX = 2000m
+**.constraintAreaMaxY = 2000m
+**.constraintAreaMaxZ = 0m
+
+# ============================================================
+# 5G / Simu5G 基本参数（你原样）
+# ============================================================
+**.amcType = "NRAmc"
+**.targetBler = 0.001
+**.blerShift = 1
+**.numerologyIndex = 1
+**.useTdd = true
+**.numBands = 200
+
+# ============================================================
+# UE attach / addressing（你原样）
+# ============================================================
+*.ue.macCellId = 0
+*.ue.masterId = 0
+*.ue.nrMacCellId = 1
+*.ue.nrMasterId = 1
+*.ue.intHostAddress = "Sensor Actuator DSTT"
+
+*.ue2.macCellId = 0
+*.ue2.masterId = 0
+*.ue2.nrMacCellId = 1
+*.ue2.nrMasterId = 1
+*.ue2.intHostAddress = "Actuator2 DSTT2"
+
+# translator default
+*.NSTT.**.translatorType = "NS_TT"
+
+# ============================================================
+# gPTP 周期参数（你原样）
+# ============================================================
+*.*TT.gptp.pdelayInterval = 1s
+*.*TT.gptp.syncInterval   = 0.125s
+
+*.NSTT.gptp.swbcaWindowSize = 18
+*.NSTT.gptp.swbcaClusterSize = 4
+*.NSTT.gptp.outlierWindowSize = 22
+*.NSTT.gptp.sigmaThreshold = 3.0
+
+# 统计记录
+**.gptp.peerDelay.result-recording-modes = vector
+**.gptp.compensatedPeerDelay.result-recording-modes = vector
+**.gptp.rateRatio.result-recording-modes = vector
+
+# ============================================================
+# Visualizer（你原样）
+# ============================================================
+*.visualizer.typename = "IntegratedMultiCanvasVisualizer"
+*.visualizer.numInfoVisualizers = 1
+*.visualizer.infoVisualizer[0].modules = "**.clock"
+*.visualizer.infoVisualizer[0].placementHint = "bottom"
+
+*.PLC.clock.displayStringTextFormat = "diff: %d"
+*.Actuator.clock.displayStringTextFormat = "diff: %d"
+*.Sensor.clock.displayStringTextFormat = "diff: %d"
+*.switch*.clock.displayStringTextFormat = "diff: %d"
+
+
+# ============================================================
+# Base: timeSynchronization（你原样 + 少量必要固定）
+# ============================================================
+[timeSynchronization]
+*.upf.clock.typename = "IdealClock"
+*.*TT.clock.typename = "IdealClock"
+**.clock.oscillator.typename = "ConstantDriftOscillator"
+
+*.*TT.gptp.typename = "Gptp5g"
+
+# UE 不使用以太网端口跑 gPTP
+*.ue*.gptp.fiveGPort = ""
+
+# 默认 SINR-aware 控制器打开（UE-UE 场景里会显式关掉）
+*.ue.mobilityController.typename = "SinrAwareMobilityController"
+*.ue2.mobilityController.typename = "SinrAwareMobilityController"
+*.ue.mobilityController.ueSpeed.record = true
+*.ue2.mobilityController.ueSpeed.record = true
+
+
+# ============================================================
+# DL 同步（你原样）
+# ============================================================
+[DL-Synchronization]
+extends = timeSynchronization
+**.hasTimeSynchronization = true
+**.referenceClock = "switch5GC.clock"
+
+*.switch5GC.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(100ppm, 500ppm)
+
+*.switch5GC.gptp.gptpNodeType = "MASTER_NODE"
+*.switch5GC.gptp.masterPorts = ["eth0","eth1"]
+*.switch5GC.gptp.slavePort = ""
+
+*.switch*.gptp.masterPorts = ["eth1","eth2"]
+*.switch*.gptp.slavePort = "eth0"
+
+*.NSTT.gptp.slavePort = "eth1"
+*.NSTT.gptp.masterPorts = ["eth0"]
+*.NSTT.gptp.TSNPort = "eth1"
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.masterDomains = [0]
+
+*.DSTT.gptp.slavePort = "eth0"
+*.DSTT.gptp.masterPorts = ["eth1"]
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.fiveGPort = "eth0"
+*.DSTT.gptp.slaveDomains = [0]
+
+
+# ============================================================
+# UL 同步（你原样）
+# ============================================================
+[UL-Synchronization2]
+extends = timeSynchronization
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+
+*.switchTSN.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(100ppm, 500ppm)
+
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0","eth1","eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+*.switch*.gptp.masterPorts = ["eth0"]
+*.switch*.gptp.slavePort = "eth1"
+
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.slaveDomains = [0]
+
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+
+*.switch5GC.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN.clock.displayStringTextFormat = "time: %T"
+
+
+# ============================================================
+# UE-UE 同步（你的目标场景）
+# ============================================================
+[UE-UE-Synchronization29]
+network = UseCase
+extends = timeSynchronization
+
+*.DSTT2.clock.typename = "IdealClock"
+*.switch5GC.hasTimeSynchronization = false
+*.PLC.hasTimeSynchronization = false
+
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+
+*.switchTSN.clock.oscillator.driftRate = 10ppm
+**.oscillator.driftRate = uniform(1000ppm, 50000ppm)
+
+*.Sensor.clock.typename = "SettableClock"
+
+# 关键：本场景禁用 SinrAwareMobilityController，避免覆盖轨迹
+*.ue*.mobilityController.typename = ""
+*.ue2*.mobilityController.typename = ""
+
+# UE 线性移动
+*.ue*.mobility.typename = "LinearMobility"
+*.ue*.mobility.initialX = 730m
+*.ue*.mobility.initialY = 520m
+*.ue*.mobility.initialZ = 0m
+*.ue*.mobility.speed = 2mps
+*.ue*.mobility.initialMovementHeading = 180deg
+*.ue*.mobility.updateInterval = 1s
+*.ue*.mobility.displayStringTextFormat = "pos=%p"
+
+*.ue2*.mobility.typename = "LinearMobility"
+*.ue2*.mobility.initialX = 730m
+*.ue2*.mobility.initialY = 480m
+*.ue2*.mobility.initialZ = 0m
+*.ue2*.mobility.speed = 2mps
+*.ue2*.mobility.initialMovementHeading = 180deg
+*.ue2*.mobility.updateInterval = 1s
+*.ue2*.mobility.displayStringTextFormat = "pos=%p"
+
+# DSTT / DSTT2 / NSTT 端口
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+*.DSTT.gptp.fiveGPort = "eth0"
+
+*.DSTT2.gptp.slavePort = "eth0"
+*.DSTT2.gptp.masterPorts = ["eth1"]
+*.DSTT2.gptp.TSNPort = "eth1"
+*.DSTT2.gptp.slaveDomains = [0]
+*.DSTT2.gptp.fiveGPort = "eth0"
+
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.TSNPort = "eth1"
+
+# SwitchTSN 主时钟
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0", "eth1", "eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+# SwitchTSN2 作为 BRIDGE_NODE，并给 masterPorts
+*.switchTSN2.gptp.gptpNodeType = "BRIDGE_NODE"
+*.switchTSN2.gptp.slavePort = "eth0"
+*.switchTSN2.gptp.masterPorts = ["eth1"]
+
+# Display
+*.switch5GC.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN2.clock.displayStringTextFormat = "diff: %d"
+*.switchTSN.clock.displayStringTextFormat = "time: %T"
+
+# ---------------------------------------------------------------------
+
+*.PLC.numApps = 1
+*.PLC.app[0].typename = "UdpSink"
+*.PLC.app[0].localPort = 4000
+
+**.app[*].sentPk:count.record = true
+**.app[*].rcvdPk:count.record = true
+**.app[*].endToEndDelay:mean.record = true
+**.app[*].endToEndDelay:vector.record = true
+
+*.DSTT.**.forwarding = true
+*.DSTT2.**.forwarding = true
+*.NSTT.**.forwarding = true
+*.upf.**.forwarding = true
+
+

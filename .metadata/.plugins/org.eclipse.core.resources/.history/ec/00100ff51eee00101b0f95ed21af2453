@@ -1,0 +1,221 @@
+[General]
+network = UseCase
+sim-time-limit = 200s
+
+# ============================================================
+# 有线速率 + 链路每包传播时延抖动
+# ============================================================
+*.**.ethRate = 1Gbps
+**.ethg[*].channel.delay = uniform(50ns, 300ns)
+
+# ============================================================
+# 处理抖动：pDelayReqProcessingTime (全体 gptp 生效)
+# ============================================================
+**.gptp.pDelayReqProcessingTime = uniform(50ns, 300ns)
+
+# ============================================================
+# Mobility 约束区域
+# ============================================================
+**.constraintAreaMinX = 0m
+**.constraintAreaMinY = 0m
+**.constraintAreaMinZ = 0m
+**.constraintAreaMaxX = 2000m
+**.constraintAreaMaxY = 2000m
+**.constraintAreaMaxZ = 0m
+
+# ============================================================
+# 5G / Simu5G 基本参数（原样）
+# ============================================================
+**.amcType = "NRAmc"
+**.targetBler = 0.001
+**.blerShift = 1
+**.numerologyIndex = 1
+**.useTdd = true
+**.numBands = 200
+
+# ============================================================
+# UE attach / addressing（原样）
+# ============================================================
+*.ue.macCellId = 0
+*.ue.masterId = 0
+*.ue.nrMacCellId = 1
+*.ue.nrMasterId = 1
+*.ue.intHostAddress = "Sensor Actuator DSTT"
+
+*.ue2.macCellId = 0
+*.ue2.masterId = 0
+*.ue2.nrMacCellId = 1
+*.ue2.nrMasterId = 1
+*.ue2.intHostAddress = "Actuator2 DSTT2"
+
+# translator default
+*.NSTT.**.translatorType = "NS_TT"
+
+# ============================================================
+# gPTP 周期参数（全局默认）
+# ============================================================
+**.gptp.pdelayInterval = 1s
+**.gptp.syncInterval   = 1s
+
+# 统计记录
+**.gptp.peerDelay.result-recording-modes = vector
+**.gptp.rateRatio.result-recording-modes = vector
+
+# ============================================================
+# Visualizer
+# 关键：你用的是 "diff: %d"，%d 需要 referenceClock，否则就会空指针炸（你现在遇到的那个）
+# 所以：给所有 clock 一个 referenceClock，用来显示 diff；GM 自己置空避免自引用
+# ============================================================
+*.visualizer.typename = "IntegratedMultiCanvasVisualizer"
+*.visualizer.numInfoVisualizers = 1
+*.visualizer.infoVisualizer[0].modules = "**.clock"
+*.visualizer.infoVisualizer[0].placementHint = "bottom"
+
+*.PLC.clock.displayStringTextFormat = "diff: %d"
+*.Actuator.clock.displayStringTextFormat = "diff: %d"
+*.Actuator2.clock.displayStringTextFormat = "diff: %d"
+*.Sensor.clock.displayStringTextFormat = "diff: %d"
+*.switch*.clock.displayStringTextFormat = "diff: %d"
+
+# 给 diff 一个参考时钟：switchTSN.clock
+**.clock.referenceClock = "switchTSN.clock"
+# GM 自己不要 reference 自己
+*.switchTSN.clock.referenceClock = ""
+
+# ============================================================
+# Base: timeSynchronization
+# ============================================================
+[timeSynchronization]
+
+# 时钟模型：保持你原来的漂移设置
+**.clock.oscillator.typename = "ConstantDriftOscillator"
+
+# GM：switchTSN 用理想时钟（不漂）
+*.switchTSN.clock.typename = "IdealClock"
+*.switchTSN.clock.oscillator.driftRate = 0ppm
+
+# 其他节点允许漂移（你要“离谱对照”就拉大）
+**.oscillator.driftRate = uniform(1000ppm, 50000ppm)
+
+# UE 不使用以太网端口跑 gPTP（原样）
+*.ue*.gptp.fiveGPort = ""
+
+# 默认 SINR-aware 控制器打开（UE-UE 场景会覆盖关闭）
+*.ue.mobilityController.typename = "SinrAwareMobilityController"
+*.ue2.mobilityController.typename = "SinrAwareMobilityController"
+*.ue.mobilityController.ueSpeed.record = true
+*.ue2.mobilityController.ueSpeed.record = true
+
+# ✅ 关键修复：TT.ned 的 gptp 子模块 typename 不能为空（否则你那个 '' IApp 报错）
+*.DSTT.gptp.typename  = "Gptp5g"
+*.DSTT2.gptp.typename = "Gptp5g"
+*.NSTT.gptp.typename  = "Gptp5g"
+
+# ============================================================
+# UE-UE 同步（你的目标场景）
+# ============================================================
+[UE-UE-Synchronization33]
+network = UseCase
+extends = timeSynchronization
+
+# --- 只让“需要同步”的节点参与同步 ---
+# 全局开
+**.hasTimeSynchronization = true
+**.referenceClock = "switchTSN.clock"
+
+# 但这些明确不参与同步：否则 PLC/switch5GC 会起 gptp 然后乱收包报 Unknown type
+*.PLC.hasTimeSynchronization = false
+*.switch5GC.hasTimeSynchronization = false
+*.upf.hasTimeSynchronization = false
+*.gNB.hasTimeSynchronization = false
+*.ue.hasTimeSynchronization = false
+*.ue2.hasTimeSynchronization = false
+
+# Sensor 用可调时钟（gptp 会 setClockTime）
+*.Sensor.clock.typename = "SettableClock"
+
+# 禁用 SinrAwareMobilityController，避免覆盖轨迹
+*.ue*.mobilityController.typename = ""
+*.ue2*.mobilityController.typename = ""
+
+# UE 线性移动
+*.ue*.mobility.typename = "LinearMobility"
+*.ue*.mobility.initialX = 730m
+*.ue*.mobility.initialY = 520m
+*.ue*.mobility.initialZ = 0m
+*.ue*.mobility.speed = 2mps
+*.ue*.mobility.initialMovementHeading = 180deg
+*.ue*.mobility.updateInterval = 1s
+*.ue*.mobility.displayStringTextFormat = "pos=%p"
+
+*.ue2*.mobility.typename = "LinearMobility"
+*.ue2*.mobility.initialX = 730m
+*.ue2*.mobility.initialY = 480m
+*.ue2*.mobility.initialZ = 0m
+*.ue2*.mobility.speed = 2mps
+*.ue2*.mobility.initialMovementHeading = 180deg
+*.ue2*.mobility.updateInterval = 1s
+*.ue2*.mobility.displayStringTextFormat = "pos=%p"
+
+# SwitchTSN 主时钟
+*.switchTSN.gptp.gptpNodeType = "MASTER_NODE"
+*.switchTSN.gptp.masterPorts = ["eth0", "eth1", "eth2"]
+*.switchTSN.gptp.slavePort = ""
+
+# SwitchTSN2 作为 BRIDGE_NODE（必须有 masterPorts，否则你之前那个 missing master port）
+*.switchTSN2.gptp.gptpNodeType = "BRIDGE_NODE"
+*.switchTSN2.gptp.slavePort = "eth0"
+*.switchTSN2.gptp.masterPorts = ["eth1"]
+
+# TT 端口（按你给的）
+*.DSTT.gptp.slavePort = "eth1"
+*.DSTT.gptp.masterPorts = ["eth0"]
+*.DSTT.gptp.TSNPort = "eth1"
+*.DSTT.gptp.masterDomains = [0]
+*.DSTT.gptp.fiveGPort = "eth0"
+
+*.DSTT2.gptp.slavePort = "eth0"
+*.DSTT2.gptp.masterPorts = ["eth1"]
+*.DSTT2.gptp.TSNPort = "eth1"
+*.DSTT2.gptp.slaveDomains = [0]
+*.DSTT2.gptp.fiveGPort = "eth0"
+
+*.NSTT.gptp.slavePort = "eth0"
+*.NSTT.gptp.masterPorts = ["eth1"]
+*.NSTT.gptp.fiveGPort = "eth0"
+*.NSTT.gptp.TSNPort = "eth1"
+
+# Display（GM 显示时间，其它显示 diff）
+*.switchTSN.clock.displayStringTextFormat = "time: %T"
+*.switchTSN2.clock.displayStringTextFormat = "diff: %d"
+
+# Apps / stats（原样）
+*.PLC.numApps = 1
+*.PLC.app[0].typename = "UdpSink"
+*.PLC.app[0].localPort = 4000
+
+**.app[*].sentPk:count.record = true
+**.app[*].rcvdPk:count.record = true
+**.app[*].endToEndDelay:mean.record = true
+**.app[*].endToEndDelay:vector.record = true
+
+*.DSTT.**.forwarding = true
+*.DSTT2.**.forwarding = true
+*.NSTT.**.forwarding = true
+*.upf.**.forwarding = true
+
+
+# ============================================================
+# 对照：关掉 gptp 同步（不会炸）
+# 注意：不把 typename 置空！而是关闭 hasTimeSynchronization + 把周期拉到极大
+# ============================================================
+[UE-UE-NoSync33]
+network = UseCase
+extends = UE-UE-Synchronization33
+
+**.hasTimeSynchronization = false
+# 保留模块但基本不发包（等价停了）
+**.gptp.syncInterval   = 1000000s
+**.gptp.pdelayInterval = 1000000s
+
+

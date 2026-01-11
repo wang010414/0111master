@@ -1,0 +1,132 @@
+#ifndef SRC_GPTP_GPTP5G_H_
+#define SRC_GPTP_GPTP5G_H_
+
+#include <map>
+#include <set>
+#include <unordered_map>
+#include <utility>
+
+#include "inet/clock/contract/ClockTime.h"
+#include "inet/clock/common/ClockTime.h"
+#include "inet/clock/model/SettableClock.h"
+#include "inet/common/INETDefs.h"
+#include "inet/common/ModuleRefByPar.h"
+#include "inet/common/clock/ClockUserModuleBase.h"
+#include "inet/common/packet/Packet.h"
+#include "inet/networklayer/contract/IInterfaceTable.h"
+#include "inet/linklayer/ieee8021as/GptpPacket_m.h"
+#include "inet/transportlayer/contract/udp/UdpSocket.h"
+#include "inet/networklayer/common/L3AddressResolver.h"
+#include "inet/networklayer/common/L3AddressTag_m.h"
+
+#include "src/TranslatorType_m.h"
+#include "src/common/binder/BinderTSN5G.h"
+
+using namespace inet;
+
+class BinderTSN5G;
+
+/**
+ * Gptp5g: cross-domain gPTP forwarder implementing a transparent-clock style correction update.
+ * - Does NOT set local clock (transparent clock), only forwards Sync/FollowUp/Pdelay*.
+ * - Updates correctionField by adding residence time (egress - ingress) on this node, and optionally peerDelay.
+ *
+ * NOTE: This module assumes there is exactly one "TSN side" Ethernet port (slavePortId) and one "5G side" port (fiveGPortId),
+ * but it can forward to multiple masterPorts if needed.
+ */
+class Gptp5g : public ClockUserModuleBase, public cListener
+{
+  protected:
+    ModuleRefByPar<IInterfaceTable> interfaceTable;
+    BinderTSN5G *binder_ = nullptr;
+
+    TranslatorType translatorType = DS_TT;
+    std::set<int> domainNumbers;
+
+    clocktime_t peerDelay = CLOCKTIME_ZERO;      // peer delay measured on TSN-side (slavePort), if available
+    double gmRateRatio = 1.0;
+
+    uint64_t clockIdentity = 0;
+    uint16_t sequenceId = 0;
+
+    // Ports
+    int fiveGPortId = -1;
+    int slavePortId = -1;                 // TSN-side slave port (towards GM)
+    std::set<int> masterPortIds;          // ports we forward out
+    std::set<int> tsnPortIds;             // all Ethernet ports except fiveGPort (for safety filter)
+
+    int destPort = 9000;
+    int localPort = 9000;
+
+    // Timers
+    ClockEvent *selfMsgBindSocket = nullptr;
+    ClockEvent *selfMsgDelayReq = nullptr;
+
+    clocktime_t pdelayInterval = 1s;
+    clocktime_t pDelayReqProcessingTime = 8us;
+
+    // --- Pdelay state (for the port we measure on, usually slavePortId) ---
+    bool rcvdPdelayResp = false;
+    uint16_t lastSentPdelayReqSequenceId = 0;
+    clocktime_t pdelayReqEventEgressTimestamp = CLOCKTIME_ZERO;   // t1
+    clocktime_t pdelayRespEventIngressTimestamp = CLOCKTIME_ZERO; // t4
+    clocktime_t peerRequestReceiptTimestamp = CLOCKTIME_ZERO;     // t2 (from peer)
+    clocktime_t peerResponseOriginTimestamp = CLOCKTIME_ZERO;     // t3 (from peer)
+    clocktime_t oldPeerResponseOriginTimestamp = -1;
+    clocktime_t oldPdelayRespEventIngressTimestamp = -1;
+
+    // --- Sync residence-time bookkeeping ---
+    // key: (domainNumber, sequenceId) -> ingress time when Sync arrived at this module
+    std::map<std::pair<int, uint16_t>, clocktime_t> syncIngressTime;
+    // key: (domainNumber, sequenceId, outPortId) -> egress time when Sync left this module
+    std::map<std::tuple<int, uint16_t, int>, clocktime_t> syncEgressTime;
+
+    // Stats
+    static simsignal_t peerDelaySignal;
+
+  public:
+    static const MacAddress GPTP_MULTICAST_ADDRESS;
+    virtual ~Gptp5g();
+
+  protected:
+    virtual int numInitStages() const override { return NUM_INIT_STAGES; }
+    virtual void initialize(int stage) override;
+    virtual void handleMessage(cMessage *msg) override;
+
+    virtual void receiveSignal(cComponent *source, simsignal_t signal, cObject *obj, cObject *details) override;
+
+    // helpers
+    int inferIncomingInterfaceId(Packet *packet) const;
+    void stampIngress(Packet *packet) const;
+    void recordSyncIngress(int domain, uint16_t seq, clocktime_t t);
+    void recordSyncEgress(int domain, uint16_t seq, int outPort, clocktime_t t);
+    clocktime_t computeResidenceTime(int domain, uint16_t seq, int outPort) const;
+
+    // sending primitives
+    void sendPacketToNIC(Packet *packet, int portId);
+    void sendPacketTo5G(Packet *packet, const char *destModuleName);
+
+    // pdelay primitives
+    void sendPdelayReq(); // only used if you want this module to measure peerDelay on slavePort
+    void sendPdelayResp(GptpReqAnswerEvent *req);
+    void sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp);
+
+    // forwarding
+    void forwardSync(Packet *packet, const GptpSync *gptp);
+    void forwardFollowUp(Packet *packet, const GptpFollowUp *gptp);
+    void forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp);
+    void forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp);
+    void forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp);
+
+    // Clock event handling
+    void handleSelfMessage(cMessage *msg);
+    void handleDelayOrSendFollowUp(const GptpBase *gptp, cComponent *source);
+
+    // Ethernet-only header extraction for timestamping
+    const GptpBase *extractGptpHeader(Packet *packet);
+
+    UdpSocket socket;
+};
+
+#endif /* SRC_GPTP_GPTP5G_H_ */
+

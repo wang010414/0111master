@@ -1,0 +1,8 @@
+16:52:59 **** Incremental Build of configuration gcc-release for project Simu5G-1.2.2 ****
+make MODE=release all 
+make[1]: 进入目录“/home/cheng/桌面/0108master/Simu5G-1.2.2/src”
+make[1]: 对“all”无需做任何事。
+make[1]: 离开目录“/home/cheng/桌面/0108master/Simu5G-1.2.2/src”
+
+16:53:04 Build Finished. 0 errors, 0 warnings. (took 5s.137ms)
+

@@ -1,0 +1,176 @@
+/*
+ * Gptp5g.h
+ *
+ * Created on: 6 de fev. de 2024
+ * Author: vboxuser
+ *
+ * Fixed for TSN5G-TimeSynchronization repo build:
+ * - use correct INET ClockUserModuleBase path (inet/common/clock/ClockUserModuleBase.h)
+ * - avoid include-path dependency for local project headers (use relative paths)
+ * - add missing STL containers used by cpp
+ */
+
+#ifndef SRC_GPTP_GPTP5G_H_
+#define SRC_GPTP_GPTP5G_H_
+
+#include <set>
+#include <map>
+#include <tuple>
+#include <utility>
+#include <cstdint>
+
+#include "inet/common/INETDefs.h"
+#include "inet/common/ModuleRefByPar.h"
+
+#include "inet/clock/contract/ClockTime.h"
+#include "inet/clock/common/ClockTime.h"
+#include "inet/clock/model/SettableClock.h"
+
+// IMPORTANT: this is the path used by the upstream repo
+#if __has_include("inet/common/clock/ClockUserModuleBase.h")
+#include "inet/common/clock/ClockUserModuleBase.h"
+#else
+#error "Cannot find inet/common/clock/ClockUserModuleBase.h in your INET fork. Use the INET fork shipped with this project (TSN5G-TimeSynchronization-inet)."
+#endif
+
+#include "inet/common/packet/Packet.h"
+#include "inet/common/Simsignals.h"
+#include "inet/common/Protocol.h"
+#include "inet/common/ProtocolTag_m.h"
+
+#include "inet/networklayer/contract/IInterfaceTable.h"
+#include "inet/networklayer/common/L3AddressResolver.h"
+#include "inet/networklayer/common/L3AddressTag_m.h"
+
+#include "inet/linklayer/common/InterfaceTag_m.h"
+#include "inet/linklayer/common/MacAddress.h"
+#include "inet/linklayer/common/MacAddressTag_m.h"
+
+#include "inet/linklayer/ieee8021as/GptpPacket_m.h"
+
+#include "inet/transportlayer/contract/udp/UdpSocket.h"
+
+// local project headers (use relative paths so you don't depend on -Isrc)
+#include "../TranslatorType_m.h"
+#include "../common/binder/BinderTSN5G.h"
+
+namespace inet {
+
+class Gptp5g : public ClockUserModuleBase, public omnetpp::cListener
+{
+  public:
+    static const MacAddress GPTP_MULTICAST_ADDRESS;
+
+    static simsignal_t localTimeSignal;
+    static simsignal_t timeDifferenceSignal;
+    static simsignal_t rateRatioSignal;
+    static simsignal_t peerDelaySignal;
+
+    virtual ~Gptp5g() override;
+
+  protected:
+    virtual int numInitStages() const override { return NUM_INIT_STAGES; }
+    virtual void initialize(int stage) override;
+    virtual void handleMessage(omnetpp::cMessage *msg) override;
+    virtual void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t signal,
+                               omnetpp::cObject *obj, omnetpp::cObject *details) override;
+
+  protected:
+    // parameters / references
+    ModuleRefByPar<IInterfaceTable> interfaceTable;
+    BinderTSN5G *binder_ = nullptr;
+
+    TranslatorType translatorType = TranslatorType::DS_TT;
+
+    // domain handling
+    std::set<int> domainNumbers;
+    std::set<int> TSNPortIds;
+    std::set<int> masterPortIds;
+
+    // ports
+    int destPort = -1;
+    int localPort = -1;
+
+    int fiveGPortId = -1;
+    int slavePortId = -1; // interface ID of slave port
+
+    // gPTP state
+    clocktime_t correctionField = CLOCKTIME_ZERO;
+    uint64_t clockIdentity = 0;
+
+    double gmRateRatio = 1.0;
+
+    clocktime_t syncInterval = CLOCKTIME_ZERO;
+    clocktime_t pdelayInterval = CLOCKTIME_ZERO;
+    clocktime_t pDelayReqProcessingTime = CLOCKTIME_ZERO;
+
+    uint16_t sequenceId = 0;
+
+    // Peer delay measurement
+    uint16_t lastSentPdelayReqSequenceId = 0;
+    clocktime_t peerDelay = CLOCKTIME_ZERO;
+
+    clocktime_t peerRequestReceiptTimestamp = CLOCKTIME_ZERO;
+    clocktime_t peerResponseOriginTimestamp = CLOCKTIME_ZERO;
+
+    clocktime_t pdelayRespEventIngressTimestamp = CLOCKTIME_ZERO;
+    clocktime_t pdelayReqEventEgressTimestamp = CLOCKTIME_ZERO;
+
+    clocktime_t oldPdelayRespEventIngressTimestamp = CLOCKTIME_ZERO;
+    clocktime_t oldPeerResponseOriginTimestamp = -1;
+
+    bool rcvdPdelayResp = false;
+
+    // residence time bookkeeping for DS_TT / NS_TT correction field update
+    std::map<std::pair<int, uint16_t>, clocktime_t> syncIngressTime;
+    std::map<std::tuple<int, uint16_t, int>, clocktime_t> syncEgressTime;
+
+    // UDP socket for 5G path
+    UdpSocket socket;
+
+    // self-messages (ClockEvent)
+    ClockEvent *selfMsgBindSocket = nullptr;
+    ClockEvent *selfMsgDelayReq = nullptr;
+    ClockEvent *requestMsg = nullptr;
+    ClockEvent *selfMsgSync = nullptr;
+
+  protected:
+    // self kinds
+    enum SelfKinds : int {
+        GPTP_SELF_REQ_ANSWER_KIND = 1001,
+        GPTP_SELF_MSG_PDELAY_REQ  = 1002,
+        GPTP_REQUEST_TO_SEND_SYNC = 1003,
+        GPTP_BIND_SOCKET_KIND     = 106
+    };
+
+  protected:
+    // core logic
+    void handleSelfMessage(omnetpp::cMessage *msg);
+
+    void sendPacketToNIC(Packet *packet, int portId);
+    void sendPacketFromDSTT(Packet *packet, int outPortId);
+    void sendPacketFromNSTT(Packet *packet, int incomingNicId, int domainNumber);
+
+    void sendPdelayReq();
+    void sendPdelayResp(GptpReqAnswerEvent *req);
+    void sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp);
+
+    void forwardSync(Packet *packet, const GptpSync *gptp);
+    void forwardFollowUp(Packet *packet, const GptpFollowUp *gptp);
+    void forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp);
+    void forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp);
+    void forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp);
+
+    void handleDelayOrSendFollowUp(const GptpBase *gptp, omnetpp::cComponent *source);
+    const GptpBase *extractGptpHeader(Packet *packet);
+
+    // residence time helpers
+    void recordSyncIngress(int domain, uint16_t seq, clocktime_t t);
+    void recordSyncEgress(int domain, uint16_t seq, int outPortId, clocktime_t t);
+    clocktime_t computeResidence(int domain, uint16_t seq, int outPortId);
+    void cleanupSyncRecord(int domain, uint16_t seq);
+};
+
+} // namespace inet
+
+#endif /* SRC_GPTP_GPTP5G_H_ */

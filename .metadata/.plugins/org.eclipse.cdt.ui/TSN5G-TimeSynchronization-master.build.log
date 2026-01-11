@@ -1,0 +1,708 @@
+16:53:09 **** Incremental Build of configuration release for project TSN5G-TimeSynchronization-master ****
+make MODE=release all 
+src/gPTP/Gptp5g.cpp
+src/gPTP/Gptp5g.cpp:40:21: error: definition of ‘Gptp5g::localTimeSignal’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+   40 | simsignal_t Gptp5g::localTimeSignal       = cComponent::registerSignal("localTime");
+      |                     ^~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:41:21: error: definition of ‘Gptp5g::timeDifferenceSignal’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+   41 | simsignal_t Gptp5g::timeDifferenceSignal  = cComponent::registerSignal("timeDifference");
+      |                     ^~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:42:21: error: definition of ‘Gptp5g::rateRatioSignal’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+   42 | simsignal_t Gptp5g::rateRatioSignal       = cComponent::registerSignal("rateRatio");
+      |                     ^~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:43:21: error: definition of ‘Gptp5g::peerDelaySignal’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+   43 | simsignal_t Gptp5g::peerDelaySignal       = cComponent::registerSignal("peerDelay");
+      |                     ^~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:46:48: error: definition of ‘Gptp5g::GPTP_MULTICAST_ADDRESS’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+   46 | const MacAddress Gptp5g::GPTP_MULTICAST_ADDRESS("01:80:C2:00:00:0E");
+      |                                                ^
+src/gPTP/Gptp5g.cpp:48:17: error: definition of ‘Gptp5g::~Gptp5g()’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+   48 | Gptp5g::~Gptp5g()
+      |                 ^
+src/gPTP/Gptp5g.cpp:56:34: error: definition of ‘void Gptp5g::initialize(int)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+   56 | void Gptp5g::initialize(int stage)
+      |                                  ^
+src/gPTP/Gptp5g.cpp: In member function ‘virtual void Gptp5g::initialize(int)’:
+src/gPTP/Gptp5g.cpp:60:18: error: ‘INITSTAGE_LOCAL’ was not declared in this scope; did you mean ‘inet::INITSTAGE_LOCAL’?
+   60 |     if (stage == INITSTAGE_LOCAL) {
+      |                  ^~~~~~~~~~~~~~~
+      |                  inet::INITSTAGE_LOCAL
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/common/INETDefs.h:49,
+                 from src/gPTP/Gptp5g.h:13,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/InitStages.h:25:33: note: ‘inet::INITSTAGE_LOCAL’ declared here
+   25 | extern INET_API const InitStage INITSTAGE_LOCAL;
+      |                                 ^~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:77:18: error: ‘INITSTAGE_LINK_LAYER’ was not declared in this scope; did you mean ‘inet::INITSTAGE_LINK_LAYER’?
+   77 |     if (stage == INITSTAGE_LINK_LAYER) {
+      |                  ^~~~~~~~~~~~~~~~~~~~
+      |                  inet::INITSTAGE_LINK_LAYER
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/common/INETDefs.h:49,
+                 from src/gPTP/Gptp5g.h:13,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/InitStages.h:89:33: note: ‘inet::INITSTAGE_LINK_LAYER’ declared here
+   89 | extern INET_API const InitStage INITSTAGE_LINK_LAYER;
+      |                                 ^~~~~~~~~~~~~~~~~~~~
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime_m.h:37,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/clock/common/ClockEvent_m.h:39,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:47,
+                 from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+src/gPTP/Gptp5g.cpp:78:21: note: in expansion of macro ‘CLOCKTIME_ZERO’
+   78 |         peerDelay = CLOCKTIME_ZERO;
+      |                     ^~~~~~~~~~~~~~
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+src/gPTP/Gptp5g.cpp:79:28: note: in expansion of macro ‘CLOCKTIME_ZERO’
+   79 |         receivedTimeSync = CLOCKTIME_ZERO;
+      |                            ^~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:98:28: error: ‘transmissionEndedSignal’ was not declared in this scope; did you mean ‘inet::transmissionEndedSignal’?
+   98 |             nic->subscribe(transmissionEndedSignal, this);
+      |                            ^~~~~~~~~~~~~~~~~~~~~~~
+      |                            inet::transmissionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:126:5: note: ‘inet::transmissionEndedSignal’ declared here
+  126 |     transmissionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:99:28: error: ‘receptionEndedSignal’ was not declared in this scope; did you mean ‘inet::receptionEndedSignal’?
+   99 |             nic->subscribe(receptionEndedSignal, this);
+      |                            ^~~~~~~~~~~~~~~~~~~~
+      |                            inet::receptionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:128:5: note: ‘inet::receptionEndedSignal’ declared here
+  128 |     receptionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:113:32: error: ‘transmissionEndedSignal’ was not declared in this scope; did you mean ‘inet::transmissionEndedSignal’?
+  113 |                 nic->subscribe(transmissionEndedSignal, this);
+      |                                ^~~~~~~~~~~~~~~~~~~~~~~
+      |                                inet::transmissionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:126:5: note: ‘inet::transmissionEndedSignal’ declared here
+  126 |     transmissionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:114:32: error: ‘receptionEndedSignal’ was not declared in this scope; did you mean ‘inet::receptionEndedSignal’?
+  114 |                 nic->subscribe(receptionEndedSignal, this);
+      |                                ^~~~~~~~~~~~~~~~~~~~
+      |                                inet::receptionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:128:5: note: ‘inet::receptionEndedSignal’ declared here
+  128 |     receptionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:146:33: error: expected type-specifier before ‘ClockEvent’
+  146 |         selfMsgBindSocket = new ClockEvent("bindSocket", 106);
+      |                                 ^~~~~~~~~~
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime_m.h:37,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/clock/common/ClockEvent_m.h:39,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:47,
+                 from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+src/gPTP/Gptp5g.cpp:147:33: note: in expansion of macro ‘CLOCKTIME_ZERO’
+  147 |         scheduleClockEventAfter(CLOCKTIME_ZERO, selfMsgBindSocket);
+      |                                 ^~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:151:30: error: expected type-specifier before ‘ClockEvent’
+  151 |             requestMsg = new ClockEvent("requestToSendSync", GPTP_REQUEST_TO_SEND_SYNC);
+      |                              ^~~~~~~~~~
+src/gPTP/Gptp5g.cpp:153:35: error: expected type-specifier before ‘ClockEvent’
+  153 |             selfMsgDelayReq = new ClockEvent("selfMsgPdelay", GPTP_SELF_MSG_PDELAY_REQ);
+      |                                   ^~~~~~~~~~
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime_m.h:37,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/clock/common/ClockEvent_m.h:39,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:47,
+                 from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:15:37: note: in definition of macro ‘CLOCKTIME_AS_SIMTIME’
+   15 | #define CLOCKTIME_AS_SIMTIME(x)    (x).asSimTime()
+      |                                     ^
+src/gPTP/Gptp5g.cpp:159:52: note: in expansion of macro ‘CLOCKTIME_ZERO’
+  159 |         emit(localTimeSignal, CLOCKTIME_AS_SIMTIME(CLOCKTIME_ZERO));
+      |                                                    ^~~~~~~~~~~~~~
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:15:37: note: in definition of macro ‘CLOCKTIME_AS_SIMTIME’
+   15 | #define CLOCKTIME_AS_SIMTIME(x)    (x).asSimTime()
+      |                                     ^
+src/gPTP/Gptp5g.cpp:160:57: note: in expansion of macro ‘CLOCKTIME_ZERO’
+  160 |         emit(timeDifferenceSignal, CLOCKTIME_AS_SIMTIME(CLOCKTIME_ZERO));
+      |                                                         ^~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp: At global scope:
+src/gPTP/Gptp5g.cpp:164:45: error: definition of ‘void Gptp5g::handleSelfMessage(omnetpp::cMessage*)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  164 | void Gptp5g::handleSelfMessage(cMessage *msg)
+      |                                             ^
+src/gPTP/Gptp5g.cpp: In member function ‘void Gptp5g::handleSelfMessage(omnetpp::cMessage*)’:
+src/gPTP/Gptp5g.cpp:168:43: error: ‘GptpReqAnswerEvent’ was not declared in this scope; did you mean ‘inet::GptpReqAnswerEvent’?
+  168 |             sendPdelayResp(check_and_cast<GptpReqAnswerEvent *>(msg));
+      |                                           ^~~~~~~~~~~~~~~~~~
+      |                                           inet::GptpReqAnswerEvent
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:249:16: note: ‘inet::GptpReqAnswerEvent’ declared here
+  249 | class INET_API GptpReqAnswerEvent : public ::inet::ClockEvent
+      |                ^~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:168:28: error: parse error in template argument list
+  168 |             sendPdelayResp(check_and_cast<GptpReqAnswerEvent *>(msg));
+      |                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:168:68: error: no matching function for call to ‘check_and_cast<<expression error> >(omnetpp::cMessage*&)’
+  168 |             sendPdelayResp(check_and_cast<GptpReqAnswerEvent *>(msg));
+      |                                                                    ^
+In file included from /home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp.h:59,
+                 from src/gPTP/Gptp5g.h:11,
+                 from src/gPTP/Gptp5g.cpp:10:
+/home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp/checkandcast.h:61:3: note: candidate: ‘template<class P, class T> P omnetpp::check_and_cast(T*)’
+   61 | P check_and_cast(T *p)
+      |   ^~~~~~~~~~~~~~
+/home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp/checkandcast.h:61:3: note:   template argument deduction/substitution failed:
+src/gPTP/Gptp5g.cpp:168:68: error: template argument 1 is invalid
+  168 |             sendPdelayResp(check_and_cast<GptpReqAnswerEvent *>(msg));
+      |                                                                    ^
+src/gPTP/Gptp5g.cpp:179:25: error: ‘L3Address’ was not declared in this scope; did you mean ‘inet::L3Address’?
+  179 |             socket.bind(L3Address(), localPort);
+      |                         ^~~~~~~~~
+      |                         inet::L3Address
+In file included from src/gPTP/Gptp5g.h:25,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/networklayer/common/L3Address.h:30:16: note: ‘inet::L3Address’ declared here
+   30 | class INET_API L3Address
+      |                ^~~~~~~~~
+src/gPTP/Gptp5g.cpp: At global scope:
+src/gPTP/Gptp5g.cpp:188:41: error: definition of ‘void Gptp5g::handleMessage(omnetpp::cMessage*)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  188 | void Gptp5g::handleMessage(cMessage *msg)
+      |                                         ^
+src/gPTP/Gptp5g.cpp: In member function ‘virtual void Gptp5g::handleMessage(omnetpp::cMessage*)’:
+src/gPTP/Gptp5g.cpp:195:34: error: ‘Packet’ was not declared in this scope; did you mean ‘inet::Packet’?
+  195 |     auto packet = check_and_cast<Packet *>(msg);
+      |                                  ^~~~~~
+      |                                  inet::Packet
+In file included from src/gPTP/Gptp5g.h:19,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/packet/Packet.h:101:16: note: ‘inet::Packet’ declared here
+  101 | class INET_API Packet : public cPacket, public IPrintableObject, public ITaggedObject, public IRegionTaggedObject
+      |                ^~~~~~
+src/gPTP/Gptp5g.cpp:195:19: error: parse error in template argument list
+  195 |     auto packet = check_and_cast<Packet *>(msg);
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:195:47: error: no matching function for call to ‘check_and_cast<<expression error> >(omnetpp::cMessage*&)’
+  195 |     auto packet = check_and_cast<Packet *>(msg);
+      |                                               ^
+In file included from /home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp.h:59,
+                 from src/gPTP/Gptp5g.h:11,
+                 from src/gPTP/Gptp5g.cpp:10:
+/home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp/checkandcast.h:61:3: note: candidate: ‘template<class P, class T> P omnetpp::check_and_cast(T*)’
+   61 | P check_and_cast(T *p)
+      |   ^~~~~~~~~~~~~~
+/home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp/checkandcast.h:61:3: note:   template argument deduction/substitution failed:
+src/gPTP/Gptp5g.cpp:195:47: error: template argument 1 is invalid
+  195 |     auto packet = check_and_cast<Packet *>(msg);
+      |                                               ^
+src/gPTP/Gptp5g.cpp:198:26: error: ‘GptpIngressTimeInd’ was not declared in this scope; did you mean ‘inet::GptpIngressTimeInd’?
+  198 |     if (!packet->findTag<GptpIngressTimeInd>())
+      |                          ^~~~~~~~~~~~~~~~~~
+      |                          inet::GptpIngressTimeInd
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:755:16: note: ‘inet::GptpIngressTimeInd’ declared here
+  755 | class INET_API GptpIngressTimeInd : public ::inet::TagBase
+      |                ^~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:198:46: error: expected primary-expression before ‘)’ token
+  198 |     if (!packet->findTag<GptpIngressTimeInd>())
+      |                                              ^
+src/gPTP/Gptp5g.cpp:199:44: error: expected primary-expression before ‘)’ token
+  199 |         packet->addTag<GptpIngressTimeInd>()->setArrivalClockTime(clock->getClockTime());
+      |                                            ^
+src/gPTP/Gptp5g.cpp:201:37: error: ‘GptpBase’ was not declared in this scope; did you mean ‘inet::GptpBase’?
+  201 |     auto gptp = packet->peekAtFront<GptpBase>();
+      |                                     ^~~~~~~~
+      |                                     inet::GptpBase
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:327:16: note: ‘inet::GptpBase’ declared here
+  327 | class INET_API GptpBase : public ::inet::FieldsChunk
+      |                ^~~~~~~~
+src/gPTP/Gptp5g.cpp:201:47: error: expected primary-expression before ‘)’ token
+  201 |     auto gptp = packet->peekAtFront<GptpBase>();
+      |                                               ^
+src/gPTP/Gptp5g.cpp:203:16: error: type ‘<type error>’ argument given to ‘delete’, expected pointer
+  203 |         delete packet;
+      |                ^~~~~~
+src/gPTP/Gptp5g.cpp:208:14: error: ‘GPTPTYPE_SYNC’ was not declared in this scope; did you mean ‘inet::GPTPTYPE_SYNC’?
+  208 |         case GPTPTYPE_SYNC:
+      |              ^~~~~~~~~~~~~
+      |              inet::GPTPTYPE_SYNC
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:133:5: note: ‘inet::GPTPTYPE_SYNC’ declared here
+  133 |     GPTPTYPE_SYNC = 0x0,
+      |     ^~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:209:54: error: ISO C++ forbids declaration of ‘type name’ with no type [-fpermissive]
+  209 |             forwardSync(packet, check_and_cast<const GptpSync *>(gptp.get()));
+      |                                                      ^~~~~~~~
+src/gPTP/Gptp5g.cpp:209:33: error: parse error in template argument list
+  209 |             forwardSync(packet, check_and_cast<const GptpSync *>(gptp.get()));
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:211:14: error: ‘GPTPTYPE_PDELAY_RESP’ was not declared in this scope; did you mean ‘inet::GPTPTYPE_PDELAY_RESP’?
+  211 |         case GPTPTYPE_PDELAY_RESP:
+      |              ^~~~~~~~~~~~~~~~~~~~
+      |              inet::GPTPTYPE_PDELAY_RESP
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:136:5: note: ‘inet::GPTPTYPE_PDELAY_RESP’ declared here
+  136 |     GPTPTYPE_PDELAY_RESP = 0x3,
+      |     ^~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:212:60: error: ISO C++ forbids declaration of ‘type name’ with no type [-fpermissive]
+  212 |             forwardPdelayResp(packet, check_and_cast<const GptpPdelayResp *>(gptp.get()));
+      |                                                            ^~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:212:39: error: parse error in template argument list
+  212 |             forwardPdelayResp(packet, check_and_cast<const GptpPdelayResp *>(gptp.get()));
+      |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:214:14: error: ‘GPTPTYPE_FOLLOW_UP’ was not declared in this scope; did you mean ‘inet::GPTPTYPE_FOLLOW_UP’?
+  214 |         case GPTPTYPE_FOLLOW_UP:
+      |              ^~~~~~~~~~~~~~~~~~
+      |              inet::GPTPTYPE_FOLLOW_UP
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:134:5: note: ‘inet::GPTPTYPE_FOLLOW_UP’ declared here
+  134 |     GPTPTYPE_FOLLOW_UP = 0x8,
+      |     ^~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:215:58: error: ISO C++ forbids declaration of ‘type name’ with no type [-fpermissive]
+  215 |             forwardFollowUp(packet, check_and_cast<const GptpFollowUp *>(gptp.get()));
+      |                                                          ^~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:215:37: error: parse error in template argument list
+  215 |             forwardFollowUp(packet, check_and_cast<const GptpFollowUp *>(gptp.get()));
+      |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:217:14: error: ‘GPTPTYPE_PDELAY_RESP_FOLLOW_UP’ was not declared in this scope; did you mean ‘inet::GPTPTYPE_PDELAY_RESP_FOLLOW_UP’?
+  217 |         case GPTPTYPE_PDELAY_RESP_FOLLOW_UP:
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |              inet::GPTPTYPE_PDELAY_RESP_FOLLOW_UP
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:137:5: note: ‘inet::GPTPTYPE_PDELAY_RESP_FOLLOW_UP’ declared here
+  137 |     GPTPTYPE_PDELAY_RESP_FOLLOW_UP = 0xA
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:218:68: error: ISO C++ forbids declaration of ‘type name’ with no type [-fpermissive]
+  218 |             forwardPdelayRespFollowUp(packet, check_and_cast<const GptpPdelayRespFollowUp *>(gptp.get()));
+      |                                                                    ^~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:218:47: error: parse error in template argument list
+  218 |             forwardPdelayRespFollowUp(packet, check_and_cast<const GptpPdelayRespFollowUp *>(gptp.get()));
+      |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:220:14: error: ‘GPTPTYPE_PDELAY_REQ’ was not declared in this scope; did you mean ‘inet::GPTPTYPE_PDELAY_REQ’?
+  220 |         case GPTPTYPE_PDELAY_REQ:
+      |              ^~~~~~~~~~~~~~~~~~~
+      |              inet::GPTPTYPE_PDELAY_REQ
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:135:5: note: ‘inet::GPTPTYPE_PDELAY_REQ’ declared here
+  135 |     GPTPTYPE_PDELAY_REQ = 0x2,
+      |     ^~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:221:59: error: ISO C++ forbids declaration of ‘type name’ with no type [-fpermissive]
+  221 |             forwardPdelayReq(packet, check_and_cast<const GptpPdelayReq *>(gptp.get()));
+      |                                                           ^~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:221:38: error: parse error in template argument list
+  221 |             forwardPdelayReq(packet, check_and_cast<const GptpPdelayReq *>(gptp.get()));
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:224:20: error: type ‘<type error>’ argument given to ‘delete’, expected pointer
+  224 |             delete packet;
+      |                    ^~~~~~
+src/gPTP/Gptp5g.cpp: At global scope:
+src/gPTP/Gptp5g.cpp:231:58: error: ‘clocktime_t’ has not been declared
+  231 | void Gptp5g::recordSyncIngress(int domain, uint16_t seq, clocktime_t t)
+      |                                                          ^~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:231:71: error: definition of ‘void Gptp5g::recordSyncIngress(int, uint16_t, int)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  231 | void Gptp5g::recordSyncIngress(int domain, uint16_t seq, clocktime_t t)
+      |                                                                       ^
+src/gPTP/Gptp5g.cpp:231:6: error: no declaration matches ‘void Gptp5g::recordSyncIngress(int, uint16_t, int)’
+  231 | void Gptp5g::recordSyncIngress(int domain, uint16_t seq, clocktime_t t)
+      |      ^~~~~~
+In file included from src/gPTP/Gptp5g.cpp:10:
+src/gPTP/Gptp5g.h:186:10: note: candidate is: ‘void Gptp5g::recordSyncIngress(int, uint16_t, inet::clocktime_t)’
+  186 |     void recordSyncIngress(int domain, uint16_t seq, inet::clocktime_t t);
+      |          ^~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.h:73:7: note: ‘class Gptp5g’ defined here
+   73 | class Gptp5g : public inet::ClockUserModuleBase, public cListener
+      |       ^~~~~~
+src/gPTP/Gptp5g.cpp:236:72: error: ‘clocktime_t’ has not been declared
+  236 | void Gptp5g::recordSyncEgress(int domain, uint16_t seq, int outPortId, clocktime_t t)
+      |                                                                        ^~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:236:85: error: definition of ‘void Gptp5g::recordSyncEgress(int, uint16_t, int, int)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  236 | void Gptp5g::recordSyncEgress(int domain, uint16_t seq, int outPortId, clocktime_t t)
+      |                                                                                     ^
+src/gPTP/Gptp5g.cpp:236:6: error: no declaration matches ‘void Gptp5g::recordSyncEgress(int, uint16_t, int, int)’
+  236 | void Gptp5g::recordSyncEgress(int domain, uint16_t seq, int outPortId, clocktime_t t)
+      |      ^~~~~~
+In file included from src/gPTP/Gptp5g.cpp:10:
+src/gPTP/Gptp5g.h:187:10: note: candidate is: ‘void Gptp5g::recordSyncEgress(int, uint16_t, int, inet::clocktime_t)’
+  187 |     void recordSyncEgress(int domain, uint16_t seq, int outPortId, inet::clocktime_t t);
+      |          ^~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.h:73:7: note: ‘class Gptp5g’ defined here
+   73 | class Gptp5g : public inet::ClockUserModuleBase, public cListener
+      |       ^~~~~~
+src/gPTP/Gptp5g.cpp:241:77: error: definition of ‘inet::clocktime_t Gptp5g::computeResidence(int, uint16_t, int)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  241 | clocktime_t Gptp5g::computeResidence(int domain, uint16_t seq, int outPortId)
+      |                                                                             ^
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime_m.h:37,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/clock/common/ClockEvent_m.h:39,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:47,
+                 from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+src/gPTP/Gptp5g.cpp: In member function ‘inet::clocktime_t Gptp5g::computeResidence(int, uint16_t, int)’:
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+src/gPTP/Gptp5g.cpp:245:16: note: in expansion of macro ‘CLOCKTIME_ZERO’
+  245 |         return CLOCKTIME_ZERO;
+      |                ^~~~~~~~~~~~~~
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+src/gPTP/Gptp5g.cpp:249:16: note: in expansion of macro ‘CLOCKTIME_ZERO’
+  249 |         return CLOCKTIME_ZERO;
+      |                ^~~~~~~~~~~~~~
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+src/gPTP/Gptp5g.cpp:251:77: note: in expansion of macro ‘CLOCKTIME_ZERO’
+  251 |     return (itEg->second >= itIn->second) ? (itEg->second - itIn->second) : CLOCKTIME_ZERO;
+      |                                                                             ^~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp: At global scope:
+src/gPTP/Gptp5g.cpp:254:56: error: definition of ‘void Gptp5g::cleanupSyncRecord(int, uint16_t)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  254 | void Gptp5g::cleanupSyncRecord(int domain, uint16_t seq)
+      |                                                        ^
+src/gPTP/Gptp5g.cpp:270:28: error: definition of ‘void Gptp5g::sendPdelayReq()’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  270 | void Gptp5g::sendPdelayReq()
+      |                            ^
+src/gPTP/Gptp5g.cpp: In member function ‘void Gptp5g::sendPdelayReq()’:
+src/gPTP/Gptp5g.cpp:275:23: error: expected type-specifier before ‘Packet’
+  275 |     auto packet = new Packet("GptpPdelayReq");
+      |                       ^~~~~~
+src/gPTP/Gptp5g.cpp:276:20: error: ‘MacAddressReq’ was not declared in this scope; did you mean ‘inet::MacAddressReq’?
+  276 |     packet->addTag<MacAddressReq>()->setDestAddress(GPTP_MULTICAST_ADDRESS);
+      |                    ^~~~~~~~~~~~~
+      |                    inet::MacAddressReq
+In file included from src/gPTP/Gptp5g.h:23,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/common/MacAddressTag_m.h:102:16: note: ‘inet::MacAddressReq’ declared here
+  102 | class INET_API MacAddressReq : public ::inet::MacAddressTagBase
+      |                ^~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:276:35: error: expected primary-expression before ‘)’ token
+  276 |     packet->addTag<MacAddressReq>()->setDestAddress(GPTP_MULTICAST_ADDRESS);
+      |                                   ^
+src/gPTP/Gptp5g.cpp:278:17: error: ‘makeShared’ was not declared in this scope; did you mean ‘inet::makeShared’?
+  278 |     auto gptp = makeShared<GptpPdelayReq>();
+      |                 ^~~~~~~~~~
+      |                 inet::makeShared
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/common/TagBase.h:12,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/common/TagBase_m.h:39,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/common/ProtocolTag_m.h:53,
+                 from src/gPTP/Gptp5g.h:17,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Ptr.h:76:8: note: ‘inet::makeShared’ declared here
+   76 | Ptr<T> makeShared(Args&&... args)
+      |        ^~~~~~~~~~
+src/gPTP/Gptp5g.cpp:278:28: error: ‘GptpPdelayReq’ was not declared in this scope; did you mean ‘inet::GptpPdelayReq’?
+  278 |     auto gptp = makeShared<GptpPdelayReq>();
+      |                            ^~~~~~~~~~~~~
+      |                            inet::GptpPdelayReq
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:625:16: note: ‘inet::GptpPdelayReq’ declared here
+  625 | class INET_API GptpPdelayReq : public ::inet::GptpBase
+      |                ^~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:278:43: error: expected primary-expression before ‘)’ token
+  278 |     auto gptp = makeShared<GptpPdelayReq>();
+      |                                           ^
+In file included from ../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime_m.h:37,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/clock/common/ClockEvent_m.h:39,
+                 from ../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:47,
+                 from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/clock/contract/ClockTime.h:36:27: error: ‘ClockTime’ has not been declared
+   36 | #define CLOCKTIME_ZERO    ClockTime::ZERO
+      |                           ^~~~~~~~~
+src/gPTP/Gptp5g.cpp:279:30: note: in expansion of macro ‘CLOCKTIME_ZERO’
+  279 |     gptp->setCorrectionField(CLOCKTIME_ZERO);
+      |                              ^~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:281:5: error: ‘PortIdentity’ was not declared in this scope; did you mean ‘inet::PortIdentity’?
+  281 |     PortIdentity portId;
+      |     ^~~~~~~~~~~~
+      |     inet::PortIdentity
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:223:17: note: ‘inet::PortIdentity’ declared here
+  223 | struct INET_API PortIdentity
+      |                 ^~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:282:5: error: ‘portId’ was not declared in this scope
+  282 |     portId.clockIdentity = clockIdentity;
+      |     ^~~~~~
+src/gPTP/Gptp5g.cpp: At global scope:
+src/gPTP/Gptp5g.cpp:297:29: error: variable or field ‘sendPdelayResp’ declared void
+  297 | void Gptp5g::sendPdelayResp(GptpReqAnswerEvent *req)
+      |                             ^~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:297:48: error: expected primary-expression before ‘*’ token
+  297 | void Gptp5g::sendPdelayResp(GptpReqAnswerEvent *req)
+      |                                                ^
+src/gPTP/Gptp5g.cpp:297:49: error: ‘req’ was not declared in this scope
+  297 | void Gptp5g::sendPdelayResp(GptpReqAnswerEvent *req)
+      |                                                 ^~~
+src/gPTP/Gptp5g.cpp:313:55: error: ‘GptpPdelayResp’ does not name a type
+  313 | void Gptp5g::sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp)
+      |                                                       ^~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:313:75: error: definition of ‘void Gptp5g::sendPdelayRespFollowUp(int, const int*)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  313 | void Gptp5g::sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp)
+      |                                                                           ^
+src/gPTP/Gptp5g.cpp:313:6: error: no declaration matches ‘void Gptp5g::sendPdelayRespFollowUp(int, const int*)’
+  313 | void Gptp5g::sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp)
+      |      ^~~~~~
+In file included from src/gPTP/Gptp5g.cpp:10:
+src/gPTP/Gptp5g.h:194:10: note: candidate is: ‘void Gptp5g::sendPdelayRespFollowUp(int, const inet::GptpPdelayResp*)’
+  194 |     void sendPdelayRespFollowUp(int portId, const inet::GptpPdelayResp *resp);
+      |          ^~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.h:73:7: note: ‘class Gptp5g’ defined here
+   73 | class Gptp5g : public inet::ClockUserModuleBase, public cListener
+      |       ^~~~~~
+src/gPTP/Gptp5g.cpp:329:30: error: variable or field ‘sendPacketToNIC’ declared void
+  329 | void Gptp5g::sendPacketToNIC(Packet *packet, int portId)
+      |                              ^~~~~~
+src/gPTP/Gptp5g.cpp:329:37: error: expected primary-expression before ‘*’ token
+  329 | void Gptp5g::sendPacketToNIC(Packet *packet, int portId)
+      |                                     ^
+src/gPTP/Gptp5g.cpp:329:38: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  329 | void Gptp5g::sendPacketToNIC(Packet *packet, int portId)
+      |                                      ^~~~~~
+      |                                      Packet
+src/gPTP/Gptp5g.cpp:329:46: error: expected primary-expression before ‘int’
+  329 | void Gptp5g::sendPacketToNIC(Packet *packet, int portId)
+      |                                              ^~~
+src/gPTP/Gptp5g.cpp:349:33: error: variable or field ‘sendPacketFromDSTT’ declared void
+  349 | void Gptp5g::sendPacketFromDSTT(Packet *packet, int portId)
+      |                                 ^~~~~~
+src/gPTP/Gptp5g.cpp:349:40: error: expected primary-expression before ‘*’ token
+  349 | void Gptp5g::sendPacketFromDSTT(Packet *packet, int portId)
+      |                                        ^
+src/gPTP/Gptp5g.cpp:349:41: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  349 | void Gptp5g::sendPacketFromDSTT(Packet *packet, int portId)
+      |                                         ^~~~~~
+      |                                         Packet
+src/gPTP/Gptp5g.cpp:349:49: error: expected primary-expression before ‘int’
+  349 | void Gptp5g::sendPacketFromDSTT(Packet *packet, int portId)
+      |                                                 ^~~
+src/gPTP/Gptp5g.cpp:382:33: error: variable or field ‘sendPacketFromNSTT’ declared void
+  382 | void Gptp5g::sendPacketFromNSTT(Packet *packet, int /*incomingNicId*/, int domainNumber)
+      |                                 ^~~~~~
+src/gPTP/Gptp5g.cpp:382:40: error: expected primary-expression before ‘*’ token
+  382 | void Gptp5g::sendPacketFromNSTT(Packet *packet, int /*incomingNicId*/, int domainNumber)
+      |                                        ^
+src/gPTP/Gptp5g.cpp:382:41: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  382 | void Gptp5g::sendPacketFromNSTT(Packet *packet, int /*incomingNicId*/, int domainNumber)
+      |                                         ^~~~~~
+      |                                         Packet
+src/gPTP/Gptp5g.cpp:382:49: error: expected primary-expression before ‘int’
+  382 | void Gptp5g::sendPacketFromNSTT(Packet *packet, int /*incomingNicId*/, int domainNumber)
+      |                                                 ^~~
+src/gPTP/Gptp5g.cpp:382:72: error: expected primary-expression before ‘int’
+  382 | void Gptp5g::sendPacketFromNSTT(Packet *packet, int /*incomingNicId*/, int domainNumber)
+      |                                                                        ^~~
+src/gPTP/Gptp5g.cpp:418:26: error: variable or field ‘forwardSync’ declared void
+  418 | void Gptp5g::forwardSync(Packet *packet, const GptpSync *gptp)
+      |                          ^~~~~~
+src/gPTP/Gptp5g.cpp:418:33: error: expected primary-expression before ‘*’ token
+  418 | void Gptp5g::forwardSync(Packet *packet, const GptpSync *gptp)
+      |                                 ^
+src/gPTP/Gptp5g.cpp:418:34: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  418 | void Gptp5g::forwardSync(Packet *packet, const GptpSync *gptp)
+      |                                  ^~~~~~
+      |                                  Packet
+src/gPTP/Gptp5g.cpp:418:42: error: expected primary-expression before ‘const’
+  418 | void Gptp5g::forwardSync(Packet *packet, const GptpSync *gptp)
+      |                                          ^~~~~
+src/gPTP/Gptp5g.cpp:450:30: error: variable or field ‘forwardFollowUp’ declared void
+  450 | void Gptp5g::forwardFollowUp(Packet *packet, const GptpFollowUp *gptp)
+      |                              ^~~~~~
+src/gPTP/Gptp5g.cpp:450:37: error: expected primary-expression before ‘*’ token
+  450 | void Gptp5g::forwardFollowUp(Packet *packet, const GptpFollowUp *gptp)
+      |                                     ^
+src/gPTP/Gptp5g.cpp:450:38: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  450 | void Gptp5g::forwardFollowUp(Packet *packet, const GptpFollowUp *gptp)
+      |                                      ^~~~~~
+      |                                      Packet
+src/gPTP/Gptp5g.cpp:450:46: error: expected primary-expression before ‘const’
+  450 | void Gptp5g::forwardFollowUp(Packet *packet, const GptpFollowUp *gptp)
+      |                                              ^~~~~
+src/gPTP/Gptp5g.cpp:534:31: error: variable or field ‘forwardPdelayReq’ declared void
+  534 | void Gptp5g::forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp)
+      |                               ^~~~~~
+src/gPTP/Gptp5g.cpp:534:38: error: expected primary-expression before ‘*’ token
+  534 | void Gptp5g::forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp)
+      |                                      ^
+src/gPTP/Gptp5g.cpp:534:39: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  534 | void Gptp5g::forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp)
+      |                                       ^~~~~~
+      |                                       Packet
+src/gPTP/Gptp5g.cpp:534:47: error: expected primary-expression before ‘const’
+  534 | void Gptp5g::forwardPdelayReq(Packet *packet, const GptpPdelayReq *gptp)
+      |                                               ^~~~~
+src/gPTP/Gptp5g.cpp:546:32: error: variable or field ‘forwardPdelayResp’ declared void
+  546 | void Gptp5g::forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp)
+      |                                ^~~~~~
+src/gPTP/Gptp5g.cpp:546:39: error: expected primary-expression before ‘*’ token
+  546 | void Gptp5g::forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp)
+      |                                       ^
+src/gPTP/Gptp5g.cpp:546:40: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  546 | void Gptp5g::forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp)
+      |                                        ^~~~~~
+      |                                        Packet
+src/gPTP/Gptp5g.cpp:546:48: error: expected primary-expression before ‘const’
+  546 | void Gptp5g::forwardPdelayResp(Packet *packet, const GptpPdelayResp *gptp)
+      |                                                ^~~~~
+src/gPTP/Gptp5g.cpp:568:40: error: variable or field ‘forwardPdelayRespFollowUp’ declared void
+  568 | void Gptp5g::forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp)
+      |                                        ^~~~~~
+src/gPTP/Gptp5g.cpp:568:47: error: expected primary-expression before ‘*’ token
+  568 | void Gptp5g::forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp)
+      |                                               ^
+src/gPTP/Gptp5g.cpp:568:48: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  568 | void Gptp5g::forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp)
+      |                                                ^~~~~~
+      |                                                Packet
+src/gPTP/Gptp5g.cpp:568:56: error: expected primary-expression before ‘const’
+  568 | void Gptp5g::forwardPdelayRespFollowUp(Packet *packet, const GptpPdelayRespFollowUp *gptp)
+      |                                                        ^~~~~
+src/gPTP/Gptp5g.cpp:614:43: error: definition of ‘Gptp5g::extractGptpHeader’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  614 | const GptpBase *Gptp5g::extractGptpHeader(Packet *packet)
+      |                                           ^~~~~~
+src/gPTP/Gptp5g.cpp:614:17: error: ‘const inet::GptpBase* Gptp5g::extractGptpHeader’ is not a static data member of ‘class Gptp5g’
+  614 | const GptpBase *Gptp5g::extractGptpHeader(Packet *packet)
+      |                 ^~~~~~
+src/gPTP/Gptp5g.cpp:614:43: error: ‘Packet’ was not declared in this scope; did you mean ‘inet::Packet’?
+  614 | const GptpBase *Gptp5g::extractGptpHeader(Packet *packet)
+      |                                           ^~~~~~
+      |                                           inet::Packet
+In file included from src/gPTP/Gptp5g.h:19,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/packet/Packet.h:101:16: note: ‘inet::Packet’ declared here
+  101 | class INET_API Packet : public cPacket, public IPrintableObject, public ITaggedObject, public IRegionTaggedObject
+      |                ^~~~~~
+src/gPTP/Gptp5g.cpp:614:51: error: ‘packet’ was not declared in this scope; did you mean ‘Packet’?
+  614 | const GptpBase *Gptp5g::extractGptpHeader(Packet *packet)
+      |                                                   ^~~~~~
+      |                                                   Packet
+src/gPTP/Gptp5g.cpp:639:101: error: definition of ‘void Gptp5g::receiveSignal(omnetpp::cComponent*, omnetpp::simsignal_t, omnetpp::cObject*, omnetpp::cObject*)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  639 | void Gptp5g::receiveSignal(cComponent *source, simsignal_t simSignal, cObject *obj, cObject *details)
+      |                                                                                                     ^
+src/gPTP/Gptp5g.cpp: In member function ‘virtual void Gptp5g::receiveSignal(omnetpp::cComponent*, omnetpp::simsignal_t, omnetpp::cObject*, omnetpp::cObject*)’:
+src/gPTP/Gptp5g.cpp:643:22: error: ‘receptionEndedSignal’ was not declared in this scope; did you mean ‘inet::receptionEndedSignal’?
+  643 |     if (simSignal != receptionEndedSignal && simSignal != transmissionEndedSignal)
+      |                      ^~~~~~~~~~~~~~~~~~~~
+      |                      inet::receptionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:128:5: note: ‘inet::receptionEndedSignal’ declared here
+  128 |     receptionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:643:59: error: ‘transmissionEndedSignal’ was not declared in this scope; did you mean ‘inet::transmissionEndedSignal’?
+  643 |     if (simSignal != receptionEndedSignal && simSignal != transmissionEndedSignal)
+      |                                                           ^~~~~~~~~~~~~~~~~~~~~~~
+      |                                                           inet::transmissionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:126:5: note: ‘inet::transmissionEndedSignal’ declared here
+  126 |     transmissionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:647:43: error: ‘Packet’ was not declared in this scope; did you mean ‘inet::Packet’?
+  647 |     auto packet = check_and_cast_nullable<Packet *>(ethernetSignal->getEncapsulatedPacket());
+      |                                           ^~~~~~
+      |                                           inet::Packet
+In file included from src/gPTP/Gptp5g.h:19,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/packet/Packet.h:101:16: note: ‘inet::Packet’ declared here
+  101 | class INET_API Packet : public cPacket, public IPrintableObject, public ITaggedObject, public IRegionTaggedObject
+      |                ^~~~~~
+src/gPTP/Gptp5g.cpp:647:19: error: parse error in template argument list
+  647 |     auto packet = check_and_cast_nullable<Packet *>(ethernetSignal->getEncapsulatedPacket());
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:647:92: error: no matching function for call to ‘check_and_cast_nullable<<expression error> >(omnetpp::cPacket*)’
+  647 |     auto packet = check_and_cast_nullable<Packet *>(ethernetSignal->getEncapsulatedPacket());
+      |                                                                                            ^
+In file included from /home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp.h:59,
+                 from src/gPTP/Gptp5g.h:11,
+                 from src/gPTP/Gptp5g.cpp:10:
+/home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp/checkandcast.h:77:3: note: candidate: ‘template<class P, class T> P omnetpp::check_and_cast_nullable(T*)’
+   77 | P check_and_cast_nullable(T *p)
+      |   ^~~~~~~~~~~~~~~~~~~~~~~
+/home/cheng/downloads1/omnetpp-6.0.2/include/omnetpp/checkandcast.h:77:3: note:   template argument deduction/substitution failed:
+src/gPTP/Gptp5g.cpp:647:92: error: template argument 1 is invalid
+  647 |     auto packet = check_and_cast_nullable<Packet *>(ethernetSignal->getEncapsulatedPacket());
+      |                                                                                            ^
+src/gPTP/Gptp5g.cpp:658:22: error: ‘receptionEndedSignal’ was not declared in this scope; did you mean ‘inet::receptionEndedSignal’?
+  658 |     if (simSignal == receptionEndedSignal) {
+      |                      ^~~~~~~~~~~~~~~~~~~~
+      |                      inet::receptionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:128:5: note: ‘inet::receptionEndedSignal’ declared here
+  128 |     receptionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:660:32: error: ‘GptpIngressTimeInd’ was not declared in this scope; did you mean ‘inet::GptpIngressTimeInd’?
+  660 |         packet->addTagIfAbsent<GptpIngressTimeInd>()->setArrivalClockTime(now);
+      |                                ^~~~~~~~~~~~~~~~~~
+      |                                inet::GptpIngressTimeInd
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:755:16: note: ‘inet::GptpIngressTimeInd’ declared here
+  755 | class INET_API GptpIngressTimeInd : public ::inet::TagBase
+      |                ^~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:660:52: error: expected primary-expression before ‘)’ token
+  660 |         packet->addTagIfAbsent<GptpIngressTimeInd>()->setArrivalClockTime(now);
+      |                                                    ^
+src/gPTP/Gptp5g.cpp:662:39: error: ‘GPTPTYPE_SYNC’ was not declared in this scope; did you mean ‘inet::GPTPTYPE_SYNC’?
+  662 |         if (gptp->getMessageType() == GPTPTYPE_SYNC) {
+      |                                       ^~~~~~~~~~~~~
+      |                                       inet::GPTPTYPE_SYNC
+In file included from src/gPTP/Gptp5g.h:30,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/linklayer/ieee8021as/GptpPacket_m.h:133:5: note: ‘inet::GPTPTYPE_SYNC’ declared here
+  133 |     GPTPTYPE_SYNC = 0x0,
+      |     ^~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp:666:27: error: ‘transmissionEndedSignal’ was not declared in this scope; did you mean ‘inet::transmissionEndedSignal’?
+  666 |     else if (simSignal == transmissionEndedSignal) {
+      |                           ^~~~~~~~~~~~~~~~~~~~~~~
+      |                           inet::transmissionEndedSignal
+In file included from src/gPTP/Gptp5g.h:18,
+                 from src/gPTP/Gptp5g.cpp:10:
+../TSN5G-TimeSynchronization-inet/src/inet/common/Simsignals.h:126:5: note: ‘inet::transmissionEndedSignal’ declared here
+  126 |     transmissionEndedSignal,
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.cpp: At global scope:
+src/gPTP/Gptp5g.cpp:671:46: error: ‘GptpBase’ does not name a type
+  671 | void Gptp5g::handleDelayOrSendFollowUp(const GptpBase *gptp, cComponent *source)
+      |                                              ^~~~~~~~
+src/gPTP/Gptp5g.cpp:671:80: error: definition of ‘void Gptp5g::handleDelayOrSendFollowUp(const int*, omnetpp::cComponent*)’ is not in namespace enclosing ‘Gptp5g’ [-fpermissive]
+  671 | void Gptp5g::handleDelayOrSendFollowUp(const GptpBase *gptp, cComponent *source)
+      |                                                                                ^
+src/gPTP/Gptp5g.cpp:671:6: error: no declaration matches ‘void Gptp5g::handleDelayOrSendFollowUp(const int*, omnetpp::cComponent*)’
+  671 | void Gptp5g::handleDelayOrSendFollowUp(const GptpBase *gptp, cComponent *source)
+      |      ^~~~~~
+In file included from src/gPTP/Gptp5g.cpp:10:
+src/gPTP/Gptp5g.h:210:10: note: candidate is: ‘void Gptp5g::handleDelayOrSendFollowUp(const inet::GptpBase*, omnetpp::cComponent*)’
+  210 |     void handleDelayOrSendFollowUp(const inet::GptpBase *gptp, cComponent *source);
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~
+src/gPTP/Gptp5g.h:73:7: note: ‘class Gptp5g’ defined here
+   73 | class Gptp5g : public inet::ClockUserModuleBase, public cListener
+      |       ^~~~~~
+make: *** [Makefile:123：out/gcc-release//src/gPTP/Gptp5g.o] 错误 1
+"make MODE=release all" terminated with exit code 2. Build might be incomplete.
+
+16:53:17 Build Failed. 134 errors, 0 warnings. (took 7s.717ms)
+

@@ -1,0 +1,1 @@
+-O3 -DNDEBUG=1 -ffp-contract=off   -MMD -MP -MF .d  -fPIC  -fno-omit-frame-pointer -DHAVE_SWAPCONTEXT -DWITH_QTENV -DWITH_NETBUILDER -DWITH_OSG -DOMNETPPLIBS_IMPORT -DINET_IMPORT -I. -I../Simu5G-1.2.2/src -I../TSN5G-TimeSynchronization-inet/src -I/home/cheng/downloads1/omnetpp-6.0.2/include

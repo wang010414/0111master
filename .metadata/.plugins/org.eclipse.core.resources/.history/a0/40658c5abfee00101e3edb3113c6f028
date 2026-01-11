@@ -1,0 +1,91 @@
+#ifndef SRC_GPTP_GPTP5G_H_
+#define SRC_GPTP_GPTP5G_H_
+
+#include <omnetpp.h>
+#include <string>
+#include <vector>
+
+#include "inet/common/INETDefs.h"
+#include "inet/common/ModuleAccess.h"
+#include "inet/common/Protocol.h"
+#include "inet/common/ProtocolTag_m.h"
+#include "inet/common/packet/Packet.h"
+#include "inet/common/ProtocolTag_m.h"
+#include "inet/linklayer/common/InterfaceTag_m.h"
+#include "inet/linklayer/common/MacAddressTag_m.h"
+#include "inet/linklayer/common/MacAddress.h"
+#include "inet/networklayer/common/L3AddressResolver.h"
+#include "inet/networklayer/common/L3Address.h"
+#include "inet/networklayer/contract/IInterfaceTable.h"
+#include "inet/transportlayer/contract/udp/UdpSocket.h"
+
+#include "inet/linklayer/ieee8021as/GptpPacket_m.h"
+
+#include "src/common/binder/BinderTSN5G.h"
+
+namespace inet {
+
+class Gptp5g : public omnetpp::cSimpleModule, public UdpSocket::ICallback
+{
+  protected:
+    // params
+    std::string interfaceTableModule;
+    std::string gptpNodeType;      // MASTER_NODE / BRIDGE_NODE / SLAVE_NODE (你现有 ini 里用的字符串)
+    std::string translatorType;    // DS_TT / NS_TT
+    std::string tsnPortName;       // eth1
+    std::string fiveGPortName;     // eth0
+
+    int destPort = 9000;
+    int localPort = 9000;
+
+    // domains
+    std::vector<int> slaveDomains;
+    std::vector<int> masterDomains;
+
+    // inet
+    IInterfaceTable *ift = nullptr;
+    NetworkInterface *tsnIf = nullptr;
+    NetworkInterface *fiveGIf = nullptr;
+
+    // binder
+    BinderTSN5G *binder = nullptr;
+
+    // udp socket
+    UdpSocket udpSocket;
+
+    // address
+    L3Address myAddr;
+
+  protected:
+    virtual void initialize(int stage) override;
+    virtual int numInitStages() const override { return inet::NUM_INIT_STAGES; }
+    virtual void handleMessage(omnetpp::cMessage *msg) override;
+
+    // UdpSocket::ICallback
+    virtual void socketDataArrived(UdpSocket *socket, Packet *packet) override;
+    virtual void socketErrorArrived(UdpSocket *socket, Indication *indication) override;
+    virtual void socketClosed(UdpSocket *socket) override;
+
+  protected:
+    BinderTSN5G* findBinder();
+    std::vector<int> readDomainList(const omnetpp::cPar& parObj) const;
+
+    NetworkInterface* findInterfaceByName(const std::string& ifName) const;
+    std::string getIncomingInterfaceName(Packet *pkt) const;
+
+    int getDomainNumberFromGptp(Packet *pkt) const;
+
+    void forwardEthernetToUdp(Packet *pkt);
+    void forwardUdpToEthernet(Packet *pkt);
+
+    void sendOutOnEthernet(Packet *pkt, NetworkInterface *outIf);
+    void sendOutOnUdp(Packet *pkt, const L3Address& dst, int dstPort);
+
+    bool isFromUdpSocket(omnetpp::cMessage *msg) const;
+};
+
+} // namespace inet
+
+#endif /* SRC_GPTP_GPTP5G_H_ */
+
+

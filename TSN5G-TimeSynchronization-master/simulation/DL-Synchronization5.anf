@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<analysis version="2">
+    <inputs>
+        <input pattern="/TSN5G-TimeSynchronization-master/simulation/results/DL-Synchronization5-*.vec"/>
+        <input pattern="/TSN5G-TimeSynchronization-master/simulation/results/DL-Synchronization5-*.sca"/>
+    </inputs>
+    <charts/>
+</analysis>

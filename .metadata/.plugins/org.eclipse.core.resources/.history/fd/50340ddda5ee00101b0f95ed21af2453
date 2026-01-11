@@ -1,0 +1,269 @@
+#include "Gptp5g.h"
+
+#include "inet/linklayer/ieee8021as/GptpPacket_m.h"
+#include "inet/common/IProtocolRegistrationListener.h"
+#include "inet/linklayer/common/InterfaceTag_m.h"
+#include "inet/networklayer/common/NetworkInterface.h"
+#include "inet/networklayer/ipv4/Ipv4Header_m.h"
+#include "inet/transportlayer/udp/UdpHeader_m.h"
+#include "inet/linklayer/ethernet/common/EthernetMacHeader_m.h"
+#include "inet/linklayer/ppp/PppFrame_m.h"
+#include "inet/physicallayer/wired/ethernet/EthernetPhyHeader_m.h"
+
+#include "inet/linklayer/common/MacAddress.h"
+#include "inet/linklayer/common/MacAddressTag_m.h"
+#include "inet/linklayer/ethernet/common/Ethernet.h"
+#include "inet/networklayer/common/NetworkInterface.h"
+
+using namespace omnetpp;
+
+Define_Module(Gptp5g);
+
+simsignal_t Gptp5g::localTimeSignal = cComponent::registerSignal("localTime");
+simsignal_t Gptp5g::timeDifferenceSignal = cComponent::registerSignal("timeDifference");
+simsignal_t Gptp5g::rateRatioSignal = cComponent::registerSignal("rateRatio");
+simsignal_t Gptp5g::peerDelaySignal = cComponent::registerSignal("peerDelay");
+
+// 01-80-C2-00-00-0E for Sync/Follow_Up/Pdelay_*
+const MacAddress Gptp5g::GPTP_MULTICAST_ADDRESS("01:80:C2:00:00:0E");
+
+Gptp5g::~Gptp5g()
+{
+    if (selfMsgBindSocket) cancelAndDeleteClockEvent(selfMsgBindSocket);
+    if (selfMsgSync) cancelAndDeleteClockEvent(selfMsgSync);
+    if (requestMsg) cancelAndDeleteClockEvent(requestMsg);
+    if (selfMsgDelayReq) cancelAndDeleteClockEvent(selfMsgDelayReq);
+}
+
+void Gptp5g::initialize(int stage)
+{
+    ClockUserModuleBase::initialize(stage);
+
+    if (stage == INITSTAGE_LOCAL) {
+        translatorType = static_cast<TranslatorType>(cEnum::get("TranslatorType")->resolve(par("translatorType")));
+        pDelayReqProcessingTime = par("pDelayReqProcessingTime");
+
+        localPort = par("localPort");
+        destPort = par("destPort");
+
+        std::hash<std::string> strHash;
+        clockIdentity = strHash(getFullPath());
+
+        binder_ = check_and_cast<BinderTSN5G *>(getSimulation()->getModuleByPath("binder"));
+    }
+
+    if (stage == INITSTAGE_LINK_LAYER) {
+        peerDelay = 0;
+        receivedTimeSync = CLOCKTIME_ZERO;
+        gmRateRatio = 1.0;
+        correctionField = par("correctionField");
+
+        interfaceTable.reference(this, "interfaceTableModule", true);
+
+        const char *fiveGPort = par("fiveGPort");
+        if (*fiveGPort) {
+            auto nic = CHK(interfaceTable->findInterfaceByName(fiveGPort));
+            fiveGPortId = nic->getInterfaceId();
+        }
+
+        const char *str = par("slavePort");
+        if (*str) {
+            auto nic = CHK(interfaceTable->findInterfaceByName(str));
+            slavePortId = nic->getInterfaceId();
+            if (slavePortId != fiveGPortId)
+                TSNPortIds.insert(slavePortId);
+            nic->subscribe(transmissionEndedSignal, this);
+            nic->subscribe(receptionEndedSignal, this);
+        }
+
+        auto v = check_and_cast<cValueArray *>(par("masterPorts").objectValue())->asStringVector();
+        for (const auto &p : v) {
+            auto nic = CHK(interfaceTable->findInterfaceByName(p.c_str()));
+            int portId = nic->getInterfaceId();
+            if (portId != fiveGPortId)
+                TSNPortIds.insert(portId);
+            masterPortIds.insert(portId);
+            if (portId != slavePortId) {
+                nic->subscribe(transmissionEndedSignal, this);
+                nic->subscribe(receptionEndedSignal, this);
+            }
+        }
+
+        if (slavePortId != -1) {
+            auto networkInterface = interfaceTable->getInterfaceById(slavePortId);
+            if (!networkInterface->matchesMulticastMacAddress(GPTP_MULTICAST_ADDRESS))
+                networkInterface->addMulticastMacAddress(GPTP_MULTICAST_ADDRESS);
+        }
+        for (auto id : masterPortIds) {
+            auto networkInterface = interfaceTable->getInterfaceById(id);
+            if (!networkInterface->matchesMulticastMacAddress(GPTP_MULTICAST_ADDRESS))
+                networkInterface->addMulticastMacAddress(GPTP_MULTICAST_ADDRESS);
+        }
+
+        registerProtocol(Protocol::gptp, gate("socketOut"), gate("socketIn"));
+
+        selfMsgBindSocket = new ClockEvent("bindSocket", 106);
+        scheduleClockEventAfter(CLOCKTIME_ZERO, selfMsgBindSocket);
+
+        auto slaveDomainsVec = check_and_cast<cValueArray *>(par("slaveDomains").objectValue())->asIntVector();
+        for (int d : slaveDomainsVec) {
+            domainNumbers.insert(d);
+            binder_->setTranslatorSlaves(d, getParentModule()->getName());
+        }
+
+        auto masterDomainsVec = check_and_cast<cValueArray *>(par("masterDomains").objectValue())->asIntVector();
+        for (int d : masterDomainsVec) {
+            domainNumbers.insert(d);
+            binder_->setTranslatorMasters(d, getParentModule()->getName());
+        }
+
+        if (TSNPortIds.find(slavePortId) != TSNPortIds.end()) {
+            requestMsg = new ClockEvent("requestToSendSync", GPTP_REQUEST_TO_SEND_SYNC);
+
+            selfMsgDelayReq = new ClockEvent("selfMsgPdelay", GPTP_SELF_MSG_PDELAY_REQ);
+            pdelayInterval = par("pdelayInterval");
+            scheduleClockEventAfter(par("pdelayInitialOffset"), selfMsgDelayReq);
+        }
+
+        WATCH(peerDelay);
+        emit(rateRatioSignal, gmRateRatio);
+        emit(localTimeSignal, CLOCKTIME_AS_SIMTIME(CLOCKTIME_ZERO));
+        emit(timeDifferenceSignal, CLOCKTIME_AS_SIMTIME(CLOCKTIME_ZERO));
+    }
+}
+
+void Gptp5g::handleSelfMessage(cMessage *msg)
+{
+    switch (msg->getKind()) {
+        case GPTP_SELF_REQ_ANSWER_KIND:
+            sendPdelayResp(check_and_cast<GptpReqAnswerEvent *>(msg));
+            delete msg;
+            break;
+
+        case GPTP_SELF_MSG_PDELAY_REQ:
+            sendPdelayReq();
+            scheduleClockEventAfter(pdelayInterval, selfMsgDelayReq);
+            break;
+
+        case 106:
+            socket.setOutputGate(gate("socketOut"));
+            socket.bind(L3Address(), localPort);
+            break;
+
+        default:
+            throw cRuntimeError("Unknown self message (%s)%s, kind=%d", msg->getClassName(), msg->getName(), msg->getKind());
+    }
+}
+
+void Gptp5g::handleMessage(cMessage *msg)
+{
+    if (msg->isSelfMessage()) {
+        handleSelfMessage(msg);
+        return;
+    }
+
+    Packet *packet = check_and_cast<Packet *>(msg);
+
+    // ✅ 防御：UDP/5G 送来的包可能没有 ingress time tag，补上避免 forwardPdelayReq/Resp 崩
+    if (!packet->findTag<GptpIngressTimeInd>())
+        packet->addTag<GptpIngressTimeInd>()->setArrivalClockTime(clock->getClockTime());
+
+    auto gptp = packet->peekAtFront<GptpBase>();
+    auto gptpMessageType = gptp->getMessageType();
+
+    switch (gptpMessageType) {
+        case GPTPTYPE_SYNC:
+            forwardSync(packet, check_and_cast<const GptpSync *>(gptp.get()));
+            break;
+        case GPTPTYPE_PDELAY_RESP:
+            forwardPdelayResp(packet, check_and_cast<const GptpPdelayResp *>(gptp.get()));
+            break;
+        case GPTPTYPE_FOLLOW_UP:
+            forwardFollowUp(packet, check_and_cast<const GptpFollowUp *>(gptp.get()));
+            break;
+        case GPTPTYPE_PDELAY_RESP_FOLLOW_UP:
+            forwardPdelayRespFollowUp(packet, check_and_cast<const GptpPdelayRespFollowUp *>(gptp.get()));
+            break;
+        case GPTPTYPE_PDELAY_REQ:
+            forwardPdelayReq(packet, check_and_cast<const GptpPdelayReq *>(gptp.get()));
+            break;
+        default:
+            delete packet;
+            throw cRuntimeError("Unknown gPTP packet type: %d", (int)(gptpMessageType));
+    }
+}
+
+// Handle sending of Pdelay Request (Slave side)
+void Gptp5g::sendPdelayReq()
+{
+    auto packet = new Packet("GptpPdelayReq");
+    packet->addTag<MacAddressReq>()->setDestAddress(GPTP_MULTICAST_ADDRESS);
+
+    auto gptp = makeShared<GptpPdelayReq>();
+    gptp->setCorrectionField(CLOCKTIME_ZERO);
+
+    PortIdentity portId;
+    portId.clockIdentity = clockIdentity;
+    portId.portNumber = slavePortId;
+    gptp->setSourcePortIdentity(portId);
+
+    lastSentPdelayReqSequenceId = sequenceId++;
+    gptp->setSequenceId(lastSentPdelayReqSequenceId);
+
+    packet->insertAtFront(gptp);
+
+    pdelayReqEventEgressTimestamp = clock->getClockTime();
+    rcvdPdelayResp = false;
+
+    sendPacketToNIC(packet, slavePortId);
+}
+
+void Gptp5g::sendPdelayResp(GptpReqAnswerEvent *req)
+{
+    int portId = req->getPortId();
+
+    auto packet = new Packet("GptpPdelayResp");
+    packet->addTag<MacAddressReq>()->setDestAddress(GPTP_MULTICAST_ADDRESS);
+
+    auto gptp = makeShared<GptpPdelayResp>();
+    gptp->setRequestingPortIdentity(req->getSourcePortIdentity());
+    gptp->setSequenceId(req->getSequenceId());
+    gptp->setRequestReceiptTimestamp(req->getIngressTimestamp());
+
+    packet->insertAtFront(gptp);
+    sendPacketToNIC(packet, portId);
+}
+
+void Gptp5g::sendPdelayRespFollowUp(int portId, const GptpPdelayResp *resp)
+{
+    auto packet = new Packet("GptpPdelayRespFollowUp");
+    packet->addTag<MacAddressReq>()->setDestAddress(GPTP_MULTICAST_ADDRESS);
+
+    auto gptp = makeShared<GptpPdelayRespFollowUp>();
+    gptp->setResponseOriginTimestamp(clock->getClockTime());
+    gptp->setRequestingPortIdentity(resp->getRequestingPortIdentity());
+    gptp->setSequenceId(resp->getSequenceId());
+
+    packet->insertAtFront(gptp);
+    sendPacketToNIC(packet, portId);
+}
+
+// Send packet to NIC
+void Gptp5g::sendPacketToNIC(Packet *packet, int portId)
+{
+    auto networkInterface = interfaceTable->getInterfaceById(portId);
+    EV_INFO << "Sending " << packet << " to output interface = " << networkInterface->getInterfaceName() << ".\n";
+
+    packet->addTag<InterfaceReq>()->setInterfaceId(portId);
+    packet->addTag<PacketProtocolTag>()->setProtocol(&Protocol::gptp);
+    packet->addTag<DispatchProtocolInd>()->setProtocol(&Protocol::gptp);
+
+    auto protocol = networkInterface->getProtocol();
+    if (protocol != nullptr)
+        packet->addTagIfAbsent<DispatchProtocolReq>()->setProtocol(protocol);
+    else
+        packet->removeTagIfPresent<DispatchProtocolReq>();
+
+    send(packet, "socketOut");
+}
+

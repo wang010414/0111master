@@ -1,0 +1,183 @@
+#ifndef __TSN5G_TIMESYNC_GPTP5G_H
+#define __TSN5G_TIMESYNC_GPTP5G_H
+
+#include <omnetpp.h>
+
+#include <set>
+#include <map>
+#include <tuple>
+#include <string>
+#include <cstdint>
+
+#include "inet/common/INETDefs.h"
+#include "inet/common/ModuleAccess.h"
+#include "inet/common/Protocol.h"
+#include "inet/common/ProtocolTag_m.h"
+#include "inet/common/Simsignals.h"
+#include "inet/common/Units.h"
+#include "inet/common/Ptr.h"
+
+#include "inet/common/packet/Packet.h"
+#include "inet/networklayer/common/L3AddressResolver.h"
+#include "inet/networklayer/contract/IInterfaceTable.h"
+#include "inet/networklayer/common/NetworkInterface.h"
+
+#include "inet/transportlayer/contract/udp/UdpSocket.h"
+
+#include "inet/linklayer/common/InterfaceTag_m.h"
+#include "inet/linklayer/common/MacAddress.h"
+#include "inet/linklayer/common/MacAddressTag_m.h"
+#include "inet/linklayer/ieee8021as/GptpPacket_m.h"
+
+// ------- ClockUserModuleBase path compatibility -------
+#if __has_include("inet/clock/base/ClockUserModuleBase.h")
+#include "inet/clock/base/ClockUserModuleBase.h"
+#elif __has_include("inet/clock/common/ClockUserModuleBase.h")
+#include "inet/clock/common/ClockUserModuleBase.h"
+#elif __has_include("inet/clock/ClockUserModuleBase.h")
+#include "inet/clock/ClockUserModuleBase.h"
+#else
+#error "Cannot find ClockUserModuleBase.h in your INET. Check your INET version/fork."
+#endif
+
+// ------- DispatchProtocolReq tag compatibility -------
+#if __has_include("inet/common/packet/tag/DispatchProtocolReq_m.h")
+#include "inet/common/packet/tag/DispatchProtocolReq_m.h"
+#define TSN5G_HAS_DISPATCH_PROTOCOL_REQ 1
+#elif __has_include("inet/common/packet/tag/DispatchProtocolTag_m.h")
+#include "inet/common/packet/tag/DispatchProtocolTag_m.h"
+#define TSN5G_HAS_DISPATCH_PROTOCOL_REQ 1
+#else
+#define TSN5G_HAS_DISPATCH_PROTOCOL_REQ 0
+#endif
+
+#include "common/binder/BinderTSN5G.h"
+
+// TranslatorType 必须存在（你 ini/NED 里 resolve 的就是它）
+enum TranslatorType
+{
+    DS_TT = 0,
+    NS_TT = 1
+};
+
+class Gptp5g : public inet::ClockUserModuleBase, public omnetpp::cListener
+{
+  public:
+    Gptp5g() = default;
+    ~Gptp5g() override;
+
+    static omnetpp::simsignal_t localTimeSignal;
+    static omnetpp::simsignal_t timeDifferenceSignal;
+    static omnetpp::simsignal_t rateRatioSignal;
+    static omnetpp::simsignal_t peerDelaySignal;
+
+    static const inet::MacAddress GPTP_MULTICAST_ADDRESS;
+
+  protected:
+    // ---- OMNeT++ / INET lifecycle ----
+    void initialize(int stage) override;
+    int numInitStages() const override { return inet::NUM_INIT_STAGES; }
+    void handleMessage(omnetpp::cMessage *msg) override;
+    void receiveSignal(omnetpp::cComponent *source, omnetpp::simsignal_t simSignal,
+                       omnetpp::cObject *obj, omnetpp::cObject *details) override;
+
+  protected:
+    // ---- self messages ----
+    void handleSelfMessage(omnetpp::cMessage *msg);
+
+    // ---- TC bookkeeping ----
+    void recordSyncIngress(int domain, uint16_t seq, inet::clocktime_t t);
+    void recordSyncEgress(int domain, uint16_t seq, int outPortId, inet::clocktime_t t);
+    inet::clocktime_t computeResidence(int domain, uint16_t seq, int outPortId);
+    void cleanupSyncRecord(int domain, uint16_t seq);
+
+    // ---- Pdelay ----
+    void sendPdelayReq();
+    void sendPdelayResp(inet::GptpReqAnswerEvent *req);
+    void sendPdelayRespFollowUp(int portId, const inet::GptpPdelayResp *resp);
+
+    // ---- send primitives ----
+    void sendPacketToNIC(inet::Packet *packet, int portId);
+    void sendPacketFromDSTT(inet::Packet *packet, int portId);
+    void sendPacketFromNSTT(inet::Packet *packet, int incomingNicId, int domainNumber);
+
+    // ---- forwarding ----
+    void forwardSync(inet::Packet *packet, const inet::GptpSync *gptp);
+    void forwardFollowUp(inet::Packet *packet, const inet::GptpFollowUp *gptp);
+    void forwardPdelayReq(inet::Packet *packet, const inet::GptpPdelayReq *gptp);
+    void forwardPdelayResp(inet::Packet *packet, const inet::GptpPdelayResp *gptp);
+    void forwardPdelayRespFollowUp(inet::Packet *packet, const inet::GptpPdelayRespFollowUp *gptp);
+
+    // ---- timestamp hooks ----
+    const inet::GptpBase *extractGptpHeader(inet::Packet *packet);
+    void handleDelayOrSendFollowUp(const inet::GptpBase *gptp, omnetpp::cComponent *source);
+
+  protected:
+    // ---------------- constants / kinds ----------------
+    enum SelfKinds {
+        GPTP_SELF_REQ_ANSWER_KIND = 1001,
+        GPTP_SELF_MSG_PDELAY_REQ  = 1002,
+        GPTP_BIND_SOCKET_KIND     = 1003
+    };
+
+    static constexpr int GPTP_REQUEST_TO_SEND_SYNC = 2001; // (保留给你原来的逻辑，如果没用也无所谓)
+
+  protected:
+    // ---- configuration / params ----
+    TranslatorType translatorType = DS_TT;
+
+    inet::clocktime_t pDelayReqProcessingTime = inet::CLOCKTIME_ZERO;
+    inet::clocktime_t pdelayInterval = inet::CLOCKTIME_ZERO;
+    inet::clocktime_t syncInterval = inet::CLOCKTIME_ZERO;
+    inet::clocktime_t correctionField = inet::CLOCKTIME_ZERO;
+
+    int localPort = -1;
+    int destPort = -1;
+
+    // ---- ports ----
+    int fiveGPortId = -1;
+    int slavePortId = -1;
+    std::set<int> masterPortIds;
+    std::set<int> TSNPortIds;
+
+    // ---- domains ----
+    std::set<int> domainNumbers;
+
+    // ---- INET modules ----
+    inet::ModuleRefByPar<inet::IInterfaceTable> interfaceTable;
+    inet::UdpSocket socket;
+
+    BinderTSN5G *binder_ = nullptr;
+
+    // ---- IDs ----
+    uint64_t clockIdentity = 0;
+
+    // ---- timers ----
+    inet::ClockEvent *selfMsgBindSocket = nullptr;
+    inet::ClockEvent *selfMsgSync = nullptr;
+    inet::ClockEvent *requestMsg = nullptr;
+    inet::ClockEvent *selfMsgDelayReq = nullptr;
+
+    // ---- pdelay state ----
+    uint16_t sequenceId = 1;
+    uint16_t lastSentPdelayReqSequenceId = 0;
+
+    bool rcvdPdelayResp = false;
+
+    inet::clocktime_t pdelayReqEventEgressTimestamp = inet::CLOCKTIME_ZERO;
+    inet::clocktime_t pdelayRespEventIngressTimestamp = inet::CLOCKTIME_ZERO;
+    inet::clocktime_t peerRequestReceiptTimestamp = inet::CLOCKTIME_ZERO;
+    inet::clocktime_t peerResponseOriginTimestamp = inet::CLOCKTIME_ZERO;
+
+    inet::clocktime_t oldPdelayRespEventIngressTimestamp = inet::CLOCKTIME_ZERO;
+    inet::clocktime_t oldPeerResponseOriginTimestamp = inet::CLOCKTIME_ZERO;
+
+    double gmRateRatio = 1.0;
+    inet::clocktime_t peerDelay = inet::CLOCKTIME_ZERO;
+
+    // ---- TC bookkeeping ----
+    std::map<std::pair<int, uint16_t>, inet::clocktime_t> syncIngressTime;
+    std::map<std::tuple<int, u
+
+
+
